@@ -1,118 +1,92 @@
 # 01 — Introduction to System Design
 
-**Source:** Jordan has no life — Systems Design Interview series (refactored), Episode 1
-**Type:** Intro / framing video (no specific system designed)
+**Source:** Jordan has no life — Systems Design Interview series (refactored), Ep. 1
 
----
+## The problem
 
-## TL;DR
+A website, or even an internal service, has so much usage that **storing everything on one machine isn't enough anymore**. System design is about handling that.
 
-- System design exists because **one machine can't handle all the traffic or all the data** of a large service.
-- Persistent data goes on **disk** (durable), not **RAM** (fast but lost on power-off).
-- Don't store user data on the **application servers**. App servers scale out, and data stuck on one of them is invisible to the others.
-- Put the data in a separate **database**, the single source of truth that every app server queries.
-- One database eventually isn't enough either. The rest of the series is about making reads and writes **faster** and the system **fault tolerant** (backups, replication, splitting data across databases).
-
----
-
-## Problem framing
-
-Any website or internal service with heavy usage eventually hits the point where **storing and serving everything from one machine is no longer enough**.
-
-Basic request flow (example: Facebook):
-
-- **Client** (the user) sends requests to the service and expects data back, such as a profile picture, profile info, or past posts.
-- **Application server** (in a data center) handles the request.
-- The first question to ask: **where does the data actually live?**
-
----
-
-## Key concepts
-
-### Where to store data: hardware level
-
-| | RAM | Hard drive (HDD) |
-|---|---|---|
-| What it is | Random access memory | Spinning disk with a read head |
-| Speed | Fast | Slower |
-| Durability | **Temporary**: lost when the machine shuts down | **Persistent**: survives power loss (unless the drive breaks) |
-| Used for | Computation, variables, caching | Permanent storage of user data |
-
-→ User data for a company like Facebook must go on **disk**, because servers can shut down at any time.
-
-### Which machine stores the data?
-
-**Not the application server.** Here's why:
-
-1. Millions of users mean you need **many** application servers, not just one.
-2. If my profile data lives on server A, users routed to server B **can't see it**.
-3. Application servers (handling user requests) usually become the **bottleneck before data access does**. They need to scale **independently** from the data.
-   - App servers can still hold a **cache**, a temporary copy of some data (covered later in the series).
-
-### The database
-
-A separate machine (drawn as a cylinder) that is the **sole source of truth** for profiles, posts, history, and so on. All app servers query it.
+**Jordan's drawing: the client and the server**
 
 ```mermaid
 flowchart LR
-    C1[Client] --> A1[App Server 1]
-    C2[Client] --> A2[App Server 2]
-    C3[Client] --> A3[App Server 3]
-    A1 --> DB[(Database<br/>source of truth)]
-    A2 --> DB
-    A3 --> DB
+    Me["🧍 Me (client)"] -- "request" --> FB["Facebook app server<br/>(in a data center)"]
+    FB -- "data: profile pic, posts" --> Me
 ```
 
----
+The key question: **where do we store the data?**
 
-## Why this is still too simple
+## 1. What hardware stores the data?
 
-- **Scale:** even one very powerful database machine (**vertical scaling**) eventually isn't enough. There are just too many users.
-- **Fault tolerance:** if someone unplugs the database machine, every app server fails to fetch data. You need **backups and replicas**.
-- **Too much data for one DB:** you need to **split the data across multiple databases** (partitioning or sharding), and do it intelligently.
+**Jordan's drawing: a RAM chip and a hard drive (disk plus a pointer/read head)**
 
-**The core goal of system design:**
-> Make storing and fetching data **faster** (both reads and writes) and **more reliable** (fault tolerant), in spite of huge numbers of users.
+| RAM | Hard drive |
+|---|---|
+| Random access memory | Disk + read head |
+| Fast | Slower |
+| **Temporary**: where computation happens | **Permanent**: survives shutdown |
 
----
+→ Store the data on the **hard drive**. Servers can shut down at any time (someone unplugs the power), and RAM would lose everything.
 
-## Roadmap of the series
+## 2. Which computer stores the data?
 
-Jordan teaches **inside out**:
+**Not the application server.**
 
-1. Start at the **database** layer (storage, indexes, replication, partitioning, …)
-2. Move outward to the **application servers**
-3. Then **caching** and other layers
-4. Finally the **client** layer
+**Jordan's drawing: many users, many app servers**
 
----
+```mermaid
+flowchart LR
+    U1["🧍 Me"] --> S1[App server 1<br/>my profile data ❌]
+    U2["🧍 Other users"] --> S2[App server 2]
+    U3["🧍 Other users"] --> S3[App server 3]
+```
 
-## Interview tips and gotchas
+- Lots of users means one app server isn't enough, so you need many.
+- If my data lives on server 1, users who hit server 2 or 3 **can't see it**.
+- App servers (user requests) usually become the **bottleneck before data access does**, partly because of caching (covered later). So the data should **scale separately** from the app servers.
 
-- Start every design by asking **"where does the data live?"** Answer it at both the hardware level and the machine level.
-- Keep **stateless application servers** separate from the **stateful data layer**, so each can scale independently.
-- Always mention **fault tolerance**: what happens if a machine dies?
-- Separate the **"speed"** concerns (reads and writes, caching) from the **"reliability"** concerns (replication, backups).
+**Jordan's drawing: the database cylinder**
+
+```mermaid
+flowchart LR
+    S1[App server 1] --> DB[(Database)]
+    S2[App server 2] --> DB
+    S3[App server 3] --> DB
+```
+
+The **database** is the **sole source of truth** for profiles, posts and history. App servers just ask it for data.
+
+## 3. This is still oversimplified
+
+- **Too many users for one DB.** A more powerful machine helps, but eventually even that isn't enough.
+- **Reliability.** If someone unplugs the DB machine, every app server fails, so you need **backups**.
+- **Too much data.** You may need to **split the data across multiple databases**, and be smart about it.
+
+> **The point of system design:** make storing and fetching data **faster** (reads and writes) and **more reliable** (fault tolerant).
+
+## Series roadmap: inside out
+
+**Database** → application servers → caching → client
 
 ---
 
 ## Quick-review questions
 
-1. Why can't user data be stored in RAM?
-2. Why shouldn't user data live on the application servers?
-3. What usually becomes the bottleneck first: app servers or data access? Why?
-4. What are the two main goals system design tries to improve?
-5. Name three problems that appear once a single database isn't enough.
-6. In what order does Jordan's series cover the layers of a system?
+1. Why store data on a hard drive instead of in RAM?
+2. Why not store user data on the application server?
+3. What usually becomes the bottleneck first: app servers or data access?
+4. What are the two goals of system design?
+5. What problems remain once you have a single database?
+6. In what order does the series cover the layers?
 
 <details>
 <summary>Answers</summary>
 
-1. RAM is volatile. Data is lost when the server shuts down or loses power.
-2. You'll have many app servers. Data on one server isn't visible to requests routed to another, and app servers need to scale independently of the data.
-3. Usually the app servers (user request handling), partly because caching reduces the load on data access.
-4. **Performance** (faster reads and writes) and **reliability** (fault tolerance).
-5. Not enough capacity even with a bigger machine; a single point of failure (needs backups or replicas); too much data, so it must be split across databases.
-6. Inside out: database → application servers → caching → client.
+1. RAM is temporary. Data is lost if the server shuts down or loses power.
+2. There will be many app servers. Data on one isn't visible to users routed to the others, and data should scale separately from the app servers.
+3. App servers (user requests), partly because caching reduces the load on data access.
+4. Faster reads and writes, and more reliability (fault tolerance).
+5. It can't handle all the users even on a bigger machine; it's a single point of failure (needs backups); and the data may need to be split across multiple DBs.
+6. Inside out: database → app servers → caching → client.
 
 </details>
