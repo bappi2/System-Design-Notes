@@ -14,57 +14,29 @@
 
 ## The problem: one machine isn't enough
 
-A website, or even an internal service, has so much usage that **storing everything on one machine isn't enough anymore**. System design is about handling that.
-
-**Jordan's drawing: the client and the server**
-
-```mermaid
-flowchart LR
-    Me["🧍 Me (client)"] -- "request" --> FB["Facebook app server<br/>(in a data center)"]
-    FB -- "data: profile pic, posts" --> Me
-```
-
-The key question: **where do we store the data?**
+A client (me) requests data from Facebook's app server: profile pic, posts. With huge usage, **one machine can't store and serve everything**. Key question: **where does the data live?**
 
 ## 1. Store data on the hard drive, not RAM
 
-**Jordan's drawing: a RAM chip and a hard drive (disk plus a pointer/read head)**
-
 | RAM | Hard drive |
 |---|---|
-| Random access memory | Disk + read head |
-| Fast | Slower |
-| **Temporary**: where computation happens | **Permanent**: survives shutdown |
+| Fast, **temporary** (where computation happens) | Slower, **permanent** (survives shutdown) |
 
-→ Store the data on the **hard drive**. Servers can shut down at any time (someone unplugs the power), and RAM would lose everything.
+Servers can shut down any time (someone unplugs the power), so the data goes on the **hard drive**.
 
 ## 2. Put the data in a separate database, not on the app servers
 
-**Not the application server.**
+- Many users → you need **many app servers**.
+- My data on server 1 is **invisible** to users who hit server 2 or 3.
+- App servers usually bottleneck **before** data access does (helped by caching), so the data must **scale separately**.
 
-**Jordan's drawing: many users, many app servers**
-
-```mermaid
-flowchart LR
-    U1["🧍 Me"] --> S1[App server 1<br/>my profile data ❌]
-    U2["🧍 Other users"] --> S2[App server 2]
-    U3["🧍 Other users"] --> S3[App server 3]
-```
-
-- Lots of users means one app server isn't enough, so you need many.
-- If my data lives on server 1, users who hit server 2 or 3 **can't see it**.
-- App servers (user requests) usually become the **bottleneck before data access does**, partly because of caching (covered later). So the data should **scale separately** from the app servers.
-
-**Jordan's drawing: the database cylinder**
+**Jordan's drawing**
 
 ```mermaid
 flowchart LR
-    S1[App server 1] --> DB[(Database)]
-    S2[App server 2] --> DB
-    S3[App server 3] --> DB
+    U[🧍 Users] --> S1[App server 1] & S2[App server 2] & S3[App server 3]
+    S1 & S2 & S3 --> DB[(Database<br/>sole source of truth)]
 ```
-
-The **database** is the **sole source of truth** for profiles, posts and history. App servers just ask it for data.
 
 ## 3. One database still isn't enough
 
