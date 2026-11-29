@@ -2,6 +2,8 @@
 
 **Source:** Jordan has no life — Systems Design Interview series (refactored), Ep. 1
 
+> **Core message:** Big services outgrow one machine, so the data goes in a separate **database** (on hard drives), not on the app servers. System design is about making that data layer **faster** and **fault tolerant**.
+
 ## TL;DR
 
 - System design exists because **one machine can't handle all the traffic or all the data** of a large service.
@@ -10,7 +12,7 @@
 - Put the data in a separate **database**, the sole source of truth that every app server asks for data.
 - One database eventually isn't enough either. The rest of the series is about making reads and writes **faster** and the system **fault tolerant** (backups, splitting data across multiple databases).
 
-## The problem
+## The problem: one machine isn't enough
 
 A website, or even an internal service, has so much usage that **storing everything on one machine isn't enough anymore**. System design is about handling that.
 
@@ -24,7 +26,7 @@ flowchart LR
 
 The key question: **where do we store the data?**
 
-## 1. What hardware stores the data?
+## 1. Store data on the hard drive, not RAM
 
 **Jordan's drawing: a RAM chip and a hard drive (disk plus a pointer/read head)**
 
@@ -36,7 +38,7 @@ The key question: **where do we store the data?**
 
 → Store the data on the **hard drive**. Servers can shut down at any time (someone unplugs the power), and RAM would lose everything.
 
-## 2. Which computer stores the data?
+## 2. Put the data in a separate database, not on the app servers
 
 **Not the application server.**
 
@@ -64,7 +66,7 @@ flowchart LR
 
 The **database** is the **sole source of truth** for profiles, posts and history. App servers just ask it for data.
 
-## 3. This is still oversimplified
+## 3. One database still isn't enough
 
 - **Too many users for one DB.** A more powerful machine helps, but eventually even that isn't enough.
 - **Reliability.** If someone unplugs the DB machine, every app server fails, so you need **backups**.
@@ -72,7 +74,7 @@ The **database** is the **sole source of truth** for profiles, posts and history
 
 > **The point of system design:** make storing and fetching data **faster** (reads and writes) and **more reliable** (fault tolerant).
 
-## Series roadmap: inside out
+## Series roadmap: inside out, starting from the database
 
 **Database** → application servers → caching → client
 
