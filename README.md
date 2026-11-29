@@ -18,9 +18,6 @@ so they're fast to skim before an interview.
 Every summary uses this structure:
 
 1. **TL;DR** — 3–5 bullets, the whole video in 30 seconds
-2. **Problem / requirements** — functional, non-functional, scale numbers
-3. **Key concepts** — terms and ideas introduced
-4. **Design walkthrough** — components, data model, flows (with a diagram when useful)
-5. **Trade-offs & alternatives** — what Jordan compares and why he picks one
-6. **Interview tips / gotchas**
-7. **Quick-review questions** — self-quiz to check recall
+2. **Concise walkthrough** — follows the order of Jordan's explanation, sticking to what he says
+3. **Jordan's drawings** — recreated as diagrams/tables where possible
+4. **Quick-review questions** — self-quiz, answers hidden in a click-to-expand section

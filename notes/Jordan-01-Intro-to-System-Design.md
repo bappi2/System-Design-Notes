@@ -2,6 +2,14 @@
 
 **Source:** Jordan has no life — Systems Design Interview series (refactored), Ep. 1
 
+## TL;DR
+
+- System design exists because **one machine can't handle all the traffic or all the data** of a large service.
+- Persistent data goes on the **hard drive** (permanent), not **RAM** (fast but lost if the server shuts down).
+- Don't store user data on the **application servers**. You'll need many of them, and data stuck on one of them is invisible to users hitting the others.
+- Put the data in a separate **database**, the sole source of truth that every app server asks for data.
+- One database eventually isn't enough either. The rest of the series is about making reads and writes **faster** and the system **fault tolerant** (backups, splitting data across multiple databases).
+
 ## The problem
 
 A website, or even an internal service, has so much usage that **storing everything on one machine isn't enough anymore**. System design is about handling that.
