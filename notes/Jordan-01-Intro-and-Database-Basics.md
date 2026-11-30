@@ -1,4 +1,4 @@
-# 01 — Introduction to System Design
+# 01 — Intro & Database Basics
 
 **Source:** Jordan has no life — Systems Design Interview series (refactored)
 

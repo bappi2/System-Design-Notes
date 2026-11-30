@@ -11,7 +11,7 @@ so they're fast to skim before an interview.
 
 | # | Topic | Video | Notes |
 |---|-------|-------|-------|
-| 01 | Introduction to System Design | Jordan has no life — Systems Design series, Ep. 1–2 | [Jordan-01](notes/Jordan-01-Intro-to-System-Design.md) |
+| 01 | Intro & Database Basics | Jordan has no life — Systems Design series, Ep. 1–2 | [Jordan-01](notes/Jordan-01-Intro-and-Database-Basics.md) |
 
 ## Note layout
 
