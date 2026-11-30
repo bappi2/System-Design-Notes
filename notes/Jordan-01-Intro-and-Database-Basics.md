@@ -6,6 +6,7 @@
 |---|---|
 | [1](#ep-1--why-system-design-where-the-data-lives) | Why system design: where the data lives |
 | [2](#ep-2--database-internals-why-we-need-indexes) | Database internals: why we need indexes |
+| [3](#ep-3--hash-indexes) | Hash indexes |
 
 ---
 
@@ -159,5 +160,96 @@ What we want to do faster than a linear scan:
 5. With hundreds of thousands or millions of rows, looping through every row is impractical (e.g. scanning every post to load a news feed), and big sites care more about reads.
 6. Finding rows by a specific key value (e.g. name, shoe size), and range queries (e.g. names A–B, posts from the last hour).
 7. Reads get faster, writes get slower. It's worth it because big sites read far more than they write.
+
+</details>
+
+---
+
+## Ep. 3 — Hash indexes
+
+> **Core message:** A hash index is a **hashmap in RAM** from key → location on disk. It gives **O(1) reads and writes**, but all keys must **fit in RAM**, it needs a **write-ahead log** for durability, and it **can't do range queries**.
+
+### TL;DR
+
+- **Hashmap:** a hash function maps a key to an array index (Jordan → 4), so reads and writes are **O(1)**. Collisions are handled by **chaining** or **probing**.
+- **Hash index:** hashmap of key (e.g. name) → **address of the row on disk**.
+- Hashmaps are **bad on disk** (keys spread all over, so the arm jumps around), so the index is kept **in RAM**. RAM is expensive, so **all keys must fit in RAM**.
+- RAM isn't durable → keep a **write-ahead log (WAL)** on disk and **replay** it to rebuild the index after a crash. Sequential writes are fairly fast, but still slower than memory.
+- **No range queries** (names between A and B). Use a hash index for a **small dataset** with **single-row lookups**.
+
+### 1. A hashmap gives O(1) reads and writes
+
+- **Hash function:** a black box that always returns the same number for the same key, within a range (Jordan → 4, apple → 6).
+- Put the key at **index h(key)** of an array → jump straight there → **O(1)**.
+- **Collision** (Shaq also → 4):
+  - **Chaining:** a linked list at that slot (Jordan → Shaq).
+  - **Probing:** put it in the next available slot.
+  - Still **O(1) on average** (amortized, with a load factor).
+
+### 2. A hash index maps each key to its row's location on disk
+
+**Jordan's drawing**
+
+```mermaid
+flowchart LR
+    subgraph RAM["Hash index (in RAM)"]
+        J[Jordan] ~~~ S[Shaq] ~~~ D[Donald]
+    end
+    J --> R1[row on disk]
+    S --> R2[row on disk]
+    D --> R3[row on disk]
+    W[(Write-ahead log on disk<br/>sequential list of every write)] -. "replay after crash" .-> RAM
+```
+
+- Value = **address on disk** of the row (or possibly the row itself).
+- Finding a row by name is **O(1)** for both **reads and writes** (jump to the row, update it).
+
+### 3. Keep the hash index in RAM, since hashmaps are bad on disk
+
+- A hash function **spreads keys evenly** across the array, and disk is just a big array, so keys end up **all over the disk** → the arm jumps around → poor performance.
+- So the index lives in **RAM**: random access is fast there.
+- **Cost:** RAM is expensive, so there's less of it. **All your keys must fit in RAM.**
+
+### 4. Use a write-ahead log for durability
+
+- RAM isn't durable: if the computer shuts down, the index is lost.
+- **Write-ahead log (WAL):** a list on disk of **every write and update** (e.g. "change size of row Jordan to 10").
+- Written **sequentially** (each line right after the last) → relatively fast on a hard drive.
+- After a crash, **replay** the log line by line to **rebuild the hash index**.
+- **Trade-off:** disk writes are slower than memory writes, so the WAL slows writes down (still O(1)).
+- The WAL is used by other index types too (future videos).
+
+### 5. Hash indexes can't do range queries
+
+- "All names between A and B": a hashmap can check one key (Alex) in O(1), but not a range.
+- Options: check **every possible string** between A and B (infinite) or **scan every index** (O(n), which isn't good enough).
+- A **binary search tree** handles range queries, but reads and writes become **O(log n)**.
+
+> **Use a hash index when:** the dataset is small enough for all keys to fit in RAM, you want O(1) reads and writes, and you **don't need range queries** (mostly fetching one row at a time).
+
+### Ep. 3 quick-review questions
+
+1. How does a hashmap get O(1) reads and writes?
+2. What are the two ways to handle a hash collision?
+3. What does a hash index store as the key and the value?
+4. Why are hashmaps bad on disk, and where is the hash index kept instead?
+5. What's the main limit that keeping the index in RAM puts on the database?
+6. How does a write-ahead log make the hash index durable, and what does it cost?
+7. Why can't a hash index do range queries?
+8. What could do range queries instead, and what's its downside?
+9. When is a hash index a good choice?
+
+<details>
+<summary>Answers</summary>
+
+1. The hash function maps a key to an array index in constant time, then you jump straight to that slot.
+2. Chaining (a linked list at the slot) and probing (use the next available slot).
+3. Key = the indexed field (e.g. name); value = the row's address on disk (or possibly the row itself).
+4. Hashing spreads keys evenly across the array, so on disk they're scattered and the arm jumps around. It's kept in RAM instead.
+5. RAM is expensive and limited, so all the keys must fit in RAM.
+6. Every write is first appended sequentially to a log on disk; after a crash, replay the log to rebuild the index. It slows writes, since disk writes are slower than memory writes.
+7. You'd have to check every possible key in the range (infinite) or scan every index (O(n)).
+8. A binary search tree; reads and writes become O(log n) instead of O(1).
+9. Small dataset (keys fit in RAM), O(1) reads and writes wanted, no range queries, mostly single-row lookups.
 
 </details>
