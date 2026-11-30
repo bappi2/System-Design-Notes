@@ -13,6 +13,10 @@ so they're fast to skim before an interview.
 |---|-------|-------|-------|
 | 01 | Intro & Database Basics | Jordan has no life — Systems Design series, Ep. 1–3 | [Jordan-01](notes/Jordan-01-Intro-and-Database-Basics.md) |
 
+## Other notes
+
+- [OOP Interview Review (Java)](oop/OOP-Interview-Review-Java.md) — four pillars, abstract class vs interface, composition, SOLID
+
 ## Note layout
 
 Every summary uses this structure:
