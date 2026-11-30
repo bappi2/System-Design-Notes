@@ -17,7 +17,8 @@ Turn a pasted transcript of a "Jordan has no life" video into a short review not
 3. Inside a file, each episode is an `## Ep. N — <topic>` section with its own core message, TL;DR, sections (`###`), and quiz. Keep the episode table at the top of the file updated with anchor links.
 4. Update the README index row's episode range (e.g. `Ep. 1–3`).
 5. Commit (`Add notes for Jordan Ep. N: <Topic>`) and push to `main`.
-6. Reply in 1–2 lines: the file name and anything notable.
+6. Keep the repo copy of this skill (`.claude/skills/jordan-system-design-notes/SKILL.md`) in sync when the skill changes.
+7. Reply in 1–2 lines: the file name and anything notable.
 
 ## Content rules
 
