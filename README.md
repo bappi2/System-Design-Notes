@@ -3,15 +3,15 @@
 Quick-review summaries of system design videos — mainly from
 [Jordan has no life](https://www.youtube.com/@jordanhasnolife5163).
 
-Each video gets its own file in [`notes/`](notes/), named
-`Jordan-<NN>-<Topic>.md`, following the same layout
+Notes live in [`notes/`](notes/), one file per **concept** (several episodes
+per file), named `Jordan-<NN>-<Topic>.md`, following the same layout
 so they're fast to skim before an interview.
 
 ## Index
 
 | # | Topic | Video | Notes |
 |---|-------|-------|-------|
-| 01 | Introduction to System Design | Jordan has no life — Systems Design series, Ep. 1 | [Jordan-01](notes/Jordan-01-Intro-to-System-Design.md) |
+| 01 | Introduction to System Design | Jordan has no life — Systems Design series, Ep. 1–2 | [Jordan-01](notes/Jordan-01-Intro-to-System-Design.md) |
 
 ## Note layout
 
