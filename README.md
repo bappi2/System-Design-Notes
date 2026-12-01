@@ -21,7 +21,7 @@ so they're fast to skim before an interview.
 
 | # | Topic | Video | Notes |
 |---|-------|-------|-------|
-| 01 | Stay Small: Position Size as Risk Control | Tom Sosnoff interview clip | [Tom-01](tom-sosnoff/Tom-01-Stay-Small.md) |
+| 01 | Stay Small: Position Size as Risk Control | Tom Sosnoff interview clip | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#01--stay-small-position-size-as-risk-control) |
 
 ## Note layout
 
