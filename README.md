@@ -17,6 +17,12 @@ so they're fast to skim before an interview.
 
 - [OOP Interview Review (Java)](oop/OOP-Interview-Review-Java.md) — four pillars, abstract class vs interface, composition, SOLID
 
+### Tom Sosnoff (trading)
+
+| # | Topic | Video | Notes |
+|---|-------|-------|-------|
+| 01 | Stay Small: Position Size as Risk Control | Tom Sosnoff interview clip | [Tom-01](tom-sosnoff/Tom-01-Stay-Small.md) |
+
 ## Note layout
 
 Every summary uses this structure:
