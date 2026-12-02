@@ -45,3 +45,28 @@ Running notes from Tom Sosnoff videos. New clips get added below.
 - But if you expect that big move soon, you shouldn't hold that long delta in the back month in the first place.
 
 ### 4. The only answer: stay small
+
+---
+
+## 03 — Stop Waiting on Losing Trades. Do This Instead.
+
+**Source:** Tom Sosnoff (tastylive), video "Stop Waiting on Losing Trades. Do This Instead."
+
+> **Core message:** Don't wait until a short option is in the money. Adjust early and aggressively, and stay small. Managing early removes most outlier risk and keeps buying power in check.
+
+- Once a call is already in the money, there isn't a lot you can do. Act before the breach.
+- Being aggressive beats being passive when it comes to position adjustments.
+
+### 1. Never sell in-the-money calls to open
+- You may end up short ITM calls through adjustments, but never open that way.
+
+### 2. Adjust before you get breached
+- If the underlying is liquid, you can re-center or adjust the strikes.
+- Short call going ITM → sell a put. Short put going ITM → sell a call.
+
+### 3. Be aggressive, not passive
+
+### 4. Staying small and managing early keep buying power in check
+- Going inverted uses a little more buying power. Otherwise, if you stay diligent, usage shouldn't change much.
+- What really hurts buying power is getting caught with outlier risk on a position.
+- Make the necessary adjustments and don't hold much past the midway point of the trade's duration. That eliminates most outlier moves.

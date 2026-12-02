@@ -23,6 +23,7 @@ so they're fast to skim before an interview.
 |---|-------|-------|-------|
 | 01 | Stay Small: Position Size as Risk Control | Tom Sosnoff interview clip | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#01--stay-small-position-size-as-risk-control) |
 | 02 | There Is No Black Swan Hedge (Except Staying Small) | Tom Sosnoff viewer Q&A clip | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#02--there-is-no-black-swan-hedge-except-staying-small) |
+| 03 | Stop Waiting on Losing Trades. Do This Instead. | Tom Sosnoff video | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#03--stop-waiting-on-losing-trades-do-this-instead) |
 
 ## Note layout
 
