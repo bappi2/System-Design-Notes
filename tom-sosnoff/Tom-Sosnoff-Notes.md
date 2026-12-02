@@ -70,3 +70,28 @@ Running notes from Tom Sosnoff videos. New clips get added below.
 - Going inverted uses a little more buying power. Otherwise, if you stay diligent, usage shouldn't change much.
 - What really hurts buying power is getting caught with outlier risk on a position.
 - Make the necessary adjustments and don't hold much past the midway point of the trade's duration. That eliminates most outlier moves.
+
+---
+
+## 04 — Always Finance Your Trades. It Costs You Nothing
+
+**Source:** Tom Sosnoff (tastylive), video "Always Finance Your Trades. It Costs You Nothing"
+
+> **Core message:** Always finance your positions by selling the opposite side. It doesn't require more money, and since you won't be right all the time, not doing it leaves free money on the table.
+
+- You're not going to be right all the time, so collect premium on the other side.
+- Financing doesn't cost anything. You don't have to put up more money.
+
+### 1. Short stock? Sell puts against it
+- Tom told a trader who shorts a lot of stock to sell puts too. Otherwise he's leaving free money on the table.
+
+### 2. Use moves in your favor to sell the other side
+- Tom was short puts in gold and gold was hurting him. When gold bounced up $14–15 that morning, he sold some cheap calls against the short puts.
+- Not big ones. He did it only to finance the puts.
+
+### 3. Pair every position with its financing side
+| You have | Sell |
+|---|---|
+| Short calls | Puts |
+| Short stock | Puts |
+| Long stock | Calls |
