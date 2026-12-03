@@ -34,3 +34,9 @@ Every summary uses this structure:
 2. **Concise walkthrough** — follows the order of Jordan's explanation, sticking to what he says
 3. **Jordan's drawings** — recreated as diagrams/tables where possible
 4. **Quick-review questions** — self-quiz, answers hidden in a click-to-expand section
+
+### Nassim Taleb
+
+| # | Topic | Video | Notes |
+|---|-------|-------|-------|
+| 01 | Convexity Beats Knowledge: Trial With Small Error | Nassim Taleb talk clip | [Nassim Taleb Notes](nassim-taleb/Nassim-Taleb-Notes.md#01--convexity-beats-knowledge-trial-with-small-error) |
