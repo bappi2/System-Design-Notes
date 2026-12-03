@@ -26,6 +26,12 @@ so they're fast to skim before an interview.
 | 03 | Stop Waiting on Losing Trades. Do This Instead. | Tom Sosnoff video | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#03--stop-waiting-on-losing-trades-do-this-instead) |
 | 04 | Always Finance Your Trades. It Costs You Nothing | Tom Sosnoff video | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#04--always-finance-your-trades-it-costs-you-nothing) |
 
+### Nassim Taleb
+
+| # | Topic | Video | Notes |
+|---|-------|-------|-------|
+| 01 | Convexity Beats Knowledge: Trial With Small Error | Nassim Taleb talk clip | [Nassim Taleb Notes](nassim-taleb/Nassim-Taleb-Notes.md#01--convexity-beats-knowledge-trial-with-small-error) |
+
 ## Note layout
 
 Every summary uses this structure:
@@ -34,9 +40,3 @@ Every summary uses this structure:
 2. **Concise walkthrough** — follows the order of Jordan's explanation, sticking to what he says
 3. **Jordan's drawings** — recreated as diagrams/tables where possible
 4. **Quick-review questions** — self-quiz, answers hidden in a click-to-expand section
-
-### Nassim Taleb
-
-| # | Topic | Video | Notes |
-|---|-------|-------|-------|
-| 01 | Convexity Beats Knowledge: Trial With Small Error | Nassim Taleb talk clip | [Nassim Taleb Notes](nassim-taleb/Nassim-Taleb-Notes.md#01--convexity-beats-knowledge-trial-with-small-error) |
