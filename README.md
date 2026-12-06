@@ -32,6 +32,12 @@ so they're fast to skim before an interview.
 |---|-------|-------|-------|
 | 01 | Convexity Beats Knowledge: Trial With Small Error | Nassim Taleb talk clip | [Nassim Taleb Notes](nassim-taleb/Nassim-Taleb-Notes.md#01--convexity-beats-knowledge-trial-with-small-error) |
 
+### Spring Boot
+
+| # | Topic | Video | Notes |
+|---|-------|-------|-------|
+| 01 | IoC Container, Beans & @SpringBootApplication | Spring Boot playlist (Hindi) | [Spring Boot Notes](spring-boot/Spring-Boot-Notes.md#01--ioc-container-beans--springbootapplication) |
+
 ## Note layout
 
 Every summary uses this structure:
