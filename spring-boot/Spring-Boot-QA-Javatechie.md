@@ -5,6 +5,7 @@
 | Part | Questions |
 |---|---|
 | [1](#part-1) | Spring Boot vs Spring, starters, running the app, `@SpringBootApplication`, auto-configuration, excluding/customizing config, how `run()` works, `CommandLineRunner` |
+| [2](#part-2) | Stereotype annotations, defining beans, dependency injection (types, setter vs constructor, circular deps), `@PostConstruct`, `@Value`/`Environment`, properties vs YAML, external config, `@ConfigurationProperties` |
 
 ---
 
@@ -176,5 +177,194 @@ flowchart LR
 13. `server.port=8181` in `application.properties` (or `server.port: 8181` in `.yml`).
 14. Load environment (properties + yml) → check app type (servlet/reactive/default) → create ApplicationContext → register annotated beans and refresh → start embedded Tomcat.
 15. `SpringApplication.run()` first, then `CommandLineRunner.run()`.
+
+</details>
+
+---
+
+## Part 2
+
+> **Core message:** Stereotype annotations (all children of `@Component`) and `@Bean` create beans; Spring **injects** them for loose coupling (field, setter, or constructor injection, each with trade-offs). Values come from `application.properties` / `.yml` (properties wins), environment variables, or external files, read with `@Value`, `Environment`, or `@ConfigurationProperties`.
+
+### Q1. What's the purpose of stereotype annotations?
+
+**Answer:** They mark the **role** of a class, so anyone reading the code knows what it does.
+
+| Annotation | Role | Parent |
+|---|---|---|
+| `@Component` | Generic bean (clients, mappers, external resources) | **Parent of all** |
+| `@Service` | Business logic | `@Component` |
+| `@Repository` | Database / DAO operations | `@Component` |
+| `@Controller` | Web logic, endpoints | `@Component` |
+| `@RestController` | REST endpoints | `@Controller` → `@Component` |
+
+- **Trick question:** can you shuffle them (e.g. `@RestController` on a repository)? **Yes, it still works.** Spring doesn't enforce it, but it's **not recommended** because it misleads readers.
+
+### Q2. How can you define a bean?
+
+**Answer:** Two ways:
+
+1. **Stereotype annotation** on the class (`@Service`, `@Repository`…).
+2. **Java-based config:** a `@Configuration` class with a `@Bean` method. Spring manages the bean's whole life cycle.
+
+```java
+@Configuration
+public class AppConfig {
+    @Bean
+    public DemoService demoService() { return new DemoService(); }
+}
+```
+
+### Q3. What is dependency injection?
+
+**Answer:** A **design pattern** for **loose coupling** between classes: it removes direct dependencies between them. It's the backbone of Spring.
+
+Without Spring, every approach still has some tight coupling:
+
+| Approach | Coupling |
+|---|---|
+| `OrderRepositoryImpl repo = new OrderRepositoryImpl();` | Tight: class name hard-coded |
+| `OrderRepository repo = new OrderRepositoryImpl();` (runtime polymorphism) | Partial: impl name still hard-coded |
+| `OrderInstanceFactory.getInstance()` | Still partial: the factory hard-codes the impl |
+
+With Spring: `@Autowired private OrderRepository orderRepository;` → Spring creates and injects the bean and manages its life cycle from creation to destruction.
+
+### Q4. How many ways can you inject dependencies?
+
+**Answer:** Three:
+
+```java
+@Autowired private OrderRepository repo;                          // 1. Field
+
+@Autowired public void setRepo(OrderRepository repo) { ... }      // 2. Setter
+
+@Autowired public OrderService(OrderRepository repo) { ... }      // 3. Constructor
+```
+
+- With a **single** constructor dependency, `@Autowired` on the constructor is **optional**.
+
+### Q5. When would you use setter injection over constructor injection, and vice versa?
+
+**Answer:**
+
+| | Constructor injection | Setter injection |
+|---|---|---|
+| **Dependency** | **Mandatory**: provided at object creation; if missing, the object can't be created | **Optional**: app starts without it (calling it gives a `NullPointerException`) |
+| **Mutability** | **Immutable**: no way to change the dependency after creation | **Not immutable**: call `setOrderRepository()` anytime |
+| **Circular dependency** | **Can't resolve it**: startup fails with *"The dependencies of some of the beans in the application context form a cycle"* | **Can resolve it**: setter injection + **`@Lazy`** defers initialization until first access |
+
+Demo: `OrderService` ↔ `RestClientService` depend on each other.
+
+### Q6. Give a real-world use case for `@PostConstruct`.
+
+**Answer:** It runs **startup / pre-processing logic**, the annotation alternative to `CommandLineRunner`.
+
+- **Order:** `SpringApplication.run()` → **`@PostConstruct`** → `CommandLineRunner.run()`.
+- **Use cases:** set up a **DB connection pool**, create **Kafka producer/consumer** objects, **populate data** into the DB at startup.
+
+### Q7. How can you load values dynamically?
+
+**Answer:** Put the value in `application.properties` / `.yml` (centralized, not hard-coded), then read it:
+
+```java
+@Value("${discount.offer.price}")
+private int discountPrice;
+
+@Autowired private Environment environment;    // org.springframework.core.env
+environment.getProperty("discount.offer.price");
+```
+
+- **Environment variables** too: e.g. set `spring.profiles.active=qa` in the run configuration, then read it with `@Value` or `Environment`.
+- Even better: centralize config externally (Cloud Config, covered later).
+
+### Q8. What's the difference between `.yml` and `.properties`? When would you prefer one?
+
+**Answer:**
+
+| | `.properties` | `.yml` |
+|---|---|---|
+| **Syntax** | `key=value` | `key: value`, whitespace indentation |
+| **Hierarchy** | **Flat**: repeat the prefix (`spring.datasource.url`, `spring.datasource.username`…) | **Built-in nesting**: write `spring.datasource` once |
+| **Lists / arrays** | Simulate with commas: `my.list=apple,banana` | Native lists |
+| **Data types** | Strings and integers only | Complex data types |
+| **Readability** | Compact, but hard to read for complex config | More readable for complex, nested config |
+
+→ Simple config: either. Complex, nested config: **YAML**.
+
+### Q9. What's the difference between `.yml` and `.yaml`?
+
+**Answer:** **None.** Same syntax, same interpretation. Old Windows versions limited extensions to three letters, hence `.yml`. That limit is gone, so `.yaml` is common now.
+
+### Q10. If the same key is in both `.properties` and `.yml`, which one wins?
+
+**Answer:** **`application.properties` wins** (e.g. `discount.offer.price` 20 in properties vs 25 in yml → prints 20).
+
+- **Proof:** `PropertySourceLoader` has two implementations, **`PropertiesPropertySourceLoader`** and **`YamlPropertySourceLoader`**. Put a breakpoint in each `load()` method: properties loads **first**, then YAML, and the YAML value doesn't override it.
+
+### Q11. How do you load external properties?
+
+**Answer:** Keep the config outside the project, so you can change values **without changing or redeploying code**:
+
+```properties
+spring.config.import=file:/Users/me/Desktop/test.properties
+```
+
+→ `discount.offer.price` now comes from `test.properties` (35).
+
+### Q12. How do you bind config properties to a Java object?
+
+**Answer:** **`@ConfigurationProperties(prefix = ...)`**. Field names must match the keys after the prefix.
+
+```java
+@Configuration
+@ConfigurationProperties(prefix = "spring.datasource")
+@Data @AllArgsConstructor @NoArgsConstructor
+public class DataSourceConfig {
+    private String username;     // ← spring.datasource.username
+    private String password;     // ← spring.datasource.password
+}
+```
+
+- Spring finds the keys with that prefix, matches the rest of the key to field names, and builds the object.
+- **Gotcha:** without a **no-args constructor**, startup fails (*"Parameter 0 of constructor … required a bean of type…"*).
+
+### Part 2 quick-review questions
+
+1. What are the five stereotype annotations, and which one is the parent of all?
+2. Can you put `@RestController` on a repository class?
+3. What are two ways to define a bean?
+4. What is dependency injection, and why do the non-Spring approaches still have tight coupling?
+5. What are the three types of dependency injection?
+6. When is `@Autowired` optional on a constructor?
+7. Give three differences between constructor and setter injection.
+8. How do you resolve a circular dependency?
+9. In what order do `SpringApplication.run()`, `@PostConstruct` and `CommandLineRunner.run()` execute?
+10. Give real-world use cases for `@PostConstruct`.
+11. What are two ways to read a value from the properties file in code?
+12. Give four differences between `.properties` and `.yml`.
+13. What's the difference between `.yml` and `.yaml`?
+14. The same key is in both files. Which wins, and how do you prove it?
+15. How do you load a properties file from outside the project?
+16. How do you bind properties to a Java object, and what's the common gotcha?
+
+<details>
+<summary>Answers</summary>
+
+1. `@Component`, `@Service`, `@Repository`, `@Controller`, `@RestController`. `@Component` is the parent (`@RestController` extends `@Controller`).
+2. Yes, it works (no enforcement from Spring), but it's not recommended.
+3. Stereotype annotation on the class, or a `@Bean` method in a `@Configuration` class.
+4. A design pattern for loose coupling: Spring creates and injects dependencies. Without Spring, the impl class name is hard-coded somewhere (in the code, or inside a factory).
+5. Field, setter, constructor.
+6. When the class has a single dependency.
+7. Constructor: mandatory, immutable, can't resolve circular dependencies. Setter: optional, not immutable, can resolve circular dependencies.
+8. Use setter injection with `@Lazy`, which defers initialization until first access.
+9. `SpringApplication.run()` → `@PostConstruct` → `CommandLineRunner.run()`.
+10. Set up a DB connection pool, create Kafka producer/consumer objects, populate data into the DB at startup.
+11. `@Value("${key}")`, or `Environment.getProperty("key")`.
+12. Syntax (`=` vs `:` + indentation), hierarchy (flat with repeated prefixes vs nested), lists (commas vs native), data types (strings/integers vs complex), readability.
+13. None. `.yml` comes from old Windows' three-letter extension limit.
+14. `application.properties`. Breakpoints in `PropertiesPropertySourceLoader.load()` and `YamlPropertySourceLoader.load()` show properties loading first.
+15. `spring.config.import=file:/path/to/test.properties`.
+16. `@ConfigurationProperties(prefix = "...")` on a `@Configuration` class, with fields matching the key names. Gotcha: it needs a no-args constructor.
 
 </details>

@@ -43,6 +43,7 @@ so they're fast to skim before an interview.
 | Part | Questions |
 |---|---|
 | [1](spring-boot/Spring-Boot-QA-Javatechie.md#part-1) | Spring Boot vs Spring, starters, running the app, `@SpringBootApplication`, auto-configuration, `run()` internals, `CommandLineRunner` |
+| [2](spring-boot/Spring-Boot-QA-Javatechie.md#part-2) | Stereotype annotations, beans, dependency injection, `@PostConstruct`, `@Value`, properties vs YAML, external config, `@ConfigurationProperties` |
 
 ## Note layout
 
