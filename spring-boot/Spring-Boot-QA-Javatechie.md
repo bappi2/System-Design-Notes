@@ -8,6 +8,7 @@
 | [2](#part-2) | Stereotype annotations, defining beans, dependency injection (types, setter vs constructor, circular deps), `@PostConstruct`, `@Value`/`Environment`, properties vs YAML, external config, `@ConfigurationProperties` |
 | [3](#part-3) | Bean ambiguity (`@Qualifier`, `@Resource`), bean scopes, custom scope, singleton vs prototype, prototype inside singleton, Spring vs Java singleton, `BeanPostProcessor` |
 | [4](#part-4) | REST: HTTP methods, `@PathVariable` vs `@RequestParam`, `@RestController` vs `@Controller`, idempotency, content negotiation, status codes, CORS, file upload, versioning, OpenAPI docs, consuming APIs |
+| [5](#part-5) | Exception handling (`@RestControllerAdvice`, `ProblemDetail`), bean validation (built-in + custom), profiles vs `@Conditional`, AOP (aspects, join points, pointcuts, advice, `@Around`) |
 
 ---
 
@@ -762,5 +763,236 @@ registry.addMapping("/api/**")
 16. URI path (`/v1/`, `/v2/`), request parameter (`?version=`), header (`API-VERSION`).
 17. Swagger / OpenAPI with `springdoc-openapi-starter-webmvc-ui` (`/swagger-ui.html`, `/v3/api-docs`). Hide an endpoint with `@Hidden`.
 18. RestTemplate, Feign client, WebClient, RestClient. Use WebClient for reactive, non-blocking code.
+
+</details>
+
+---
+
+## Part 5
+
+> **Core message:** Throw **custom exceptions** and turn them into clear error responses with **`@RestControllerAdvice` + `@ExceptionHandler`** (or `ProblemDetail` in Boot 3). Validate input with **Bean Validation** (`@Valid` plus constraint annotations or your own). Switch environments with **profiles** or **`@Conditional*`**. Move cross-cutting logic out of business code with **AOP** aspects and advice.
+
+### Q1. How do you handle exceptions in your project?
+
+**Answer:** Throw a custom exception, then map it to a clear error response for the end user. A bare **500 Internal Server Error** tells a non-technical user nothing.
+
+1. **Custom exception:** `ProductNotFoundException extends RuntimeException`, taking a message. Extend `RuntimeException` for unchecked, or `Exception` for checked.
+2. **Throw it** from the service (e.g. `"Products not available for the type: sports"`).
+3. **Global handler:**
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    @ExceptionHandler(ProductNotFoundException.class)
+    public ErrorDTO handleProductNotFound(ProductNotFoundException ex) {
+        return new ErrorDTO("FAIL", ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+}
+```
+
+- Each exception type gets its own handler (e.g. `DuplicateProductException` → *"Product code already exists in the system"*). Pick the status that fits, such as 400 for bad input.
+- **Spring Boot 3+:** no custom error DTO needed. Return **`ProblemDetail`**:
+  ```java
+  return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+  ```
+  You can also set the title, instance and custom properties.
+
+### Q2. How do you avoid writing a handler for every exception (best practice)?
+
+**Answer:** **Wrap them.** Catch every exception inside a `try/catch` and rethrow **one custom exception**, then write **one handler** for it.
+
+```java
+try {
+    // DB call or REST call
+} catch (Exception ex) {
+    throw new ProductServiceException(ex.getMessage());
+}
+```
+
+- Example: `fetchLocation(storeId, flag)` can fail with a `DataRetrievalFailureException` (DB) or an `HttpClientErrorException` (REST). Both become `ProductServiceException`, and one handler shows the right message.
+
+### Q3. How do you validate or sanitize the input payload?
+
+**Answer:** Use **Bean Validation** on the server side (you can also validate on the client with JavaScript or TypeScript).
+
+1. Add the **`spring-boot-starter-validation`** dependency.
+2. Annotate the DTO fields (`jakarta.validation.constraints`, which was `javax` before Boot 3):
+
+| Annotation | Checks |
+|---|---|
+| `@NotNull` | Not null |
+| `@NotEmpty` | Not empty |
+| `@NotBlank` | **Both** not null and not empty |
+| `@Min` / `@Max` | Numeric range, e.g. price 49 to 100,000 |
+| `@DecimalMin` / `@DecimalMax` | Decimal range (e.g. `BigDecimal`) |
+| `@Pattern(regexp=...)` | Regex, e.g. alphanumeric |
+| `@Email` | Email format |
+| `@AssertTrue` / `@AssertFalse` | Boolean must be true / false |
+| `@Future` / `@Past` | Date must be in the future / past |
+
+3. Tell Spring to validate the request: **`@Valid @RequestBody Product product`**.
+
+- Invalid input gives **400 Bad Request** and throws **`MethodArgumentNotValidException`**. Handle it to return every field error at once:
+
+```java
+@ExceptionHandler(MethodArgumentNotValidException.class)
+public Map<String, String> handleValidation(MethodArgumentNotValidException ex) {
+    Map<String, String> errors = new HashMap<>();
+    ex.getBindingResult().getFieldErrors()
+      .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
+    return errors;   // e.g. {price: "should not be less than 49", name: "should not be null or empty", id: ...}
+}
+```
+
+### Q4. How do you define a custom bean validation?
+
+**Answer:** Create an **annotation** plus a **`ConstraintValidator`**. Example: only allow the product types Electronics, Education and Baby & Kids.
+
+```java
+@Constraint(validatedBy = ProductTypeValidator.class)
+public @interface ValidateProductType {
+    String message() default "Invalid product type: it should be either Electronics, Education or Baby and Kids";
+    ...
+}
+
+public class ProductTypeValidator implements ConstraintValidator<ValidateProductType, String> {
+    public boolean isValid(String value, ConstraintValidatorContext ctx) {
+        return Set.of("Electronics", "Education", "Baby and Kids").contains(value);
+    }
+}
+```
+
+→ Put `@ValidateProductType` on the field. A value like `"Fashion"` adds a `productType` error to the response.
+
+### Q5. You find a bug in production and want to debug it locally. How do you point your local app at prod?
+
+**Answer:** Use **Spring profiles**: a separate set of configuration for each environment.
+
+- Write one properties file per environment: **`application-{env}.properties`**, e.g. `application-stage.properties` and `application-prod.properties`, each with its own DB schema. Plain `application.properties` acts as dev.
+- Pick beans per environment with **`@Profile("prod")`**, `@Profile("stage")` and so on (e.g. Kafka config).
+- Activate one: **`spring.profiles.active=prod`** in properties, or pass it as a **VM argument**.
+- Demo: with `prod` active, the log shows *"prod bean initialized"* and a new user is saved in the `javatechie_prod` schema. Switch to `stage` and it goes to `javatechie_stage`.
+
+### Q6. How do you switch environments without profiles?
+
+**Answer:** Use **`@Conditional*` annotations**, which turn configuration on or off based on a condition.
+
+```properties
+app.active.environment=prod
+```
+
+```java
+@Bean
+@ConditionalOnProperty(prefix = "app.active", name = "environment", havingValue = "prod")
+public KafkaProperties prodKafka() { ... }
+```
+
+- There are many others: `@ConditionalOnBean`, `@ConditionalOnMissingBean`, `@ConditionalOnClass`, `@ConditionalOnMissingClass`, `@ConditionalOnRepositoryType`…
+
+### Q7. `@Profile` vs `@Conditional`?
+
+**Answer:**
+
+- **`@Profile`:** built **only** for activating components by the active profile.
+- **`@Conditional`:** **general purpose**. It creates beans or configuration based on **many criteria**: a property, a class, a bean, a missing bean, and more, not just profiles.
+
+### Q8. What is AOP?
+
+**Answer:** **Aspect-Oriented Programming** separates **cross-cutting concerns** (secondary logic) from your main business logic.
+
+- **Cross-cutting concerns:** transactions, logging, validation, auditing, notifications. The code runs without them, so they shouldn't be copied into every method.
+- **Aspect:** a class that holds one piece of secondary logic, e.g. a `LoggingAspect` or `TransactionAspect`. You tell Spring which methods each aspect applies to.
+
+### Q9. What are a join point and a pointcut?
+
+**Answer:**
+
+- **Join point:** the **target** where an aspect runs, e.g. the `getProductByType()` method.
+- **Pointcut:** the **expression** that tells AOP which join points to use, e.g. `execution(* com.javatechie.service.ProductService.saveProduct(..))`.
+
+### Q10. What types of advice are there?
+
+**Answer:** Five:
+
+| Advice | Runs |
+|---|---|
+| `@Before` | **Before** the method: pre-processing |
+| `@After` | **After** the method, **even if it throws**: post-processing |
+| `@AfterReturning` | After the method, **only if it doesn't throw** |
+| `@AfterThrowing` | **Only when** an exception is thrown |
+| `@Around` | **Before and after** (before + after-returning). Lets you build lots of custom aspects |
+
+```java
+@Aspect
+@Component
+public class LoggingAdvice {
+    @Pointcut("execution(* com.javatechie.service.ProductService.*(..))")
+    public void pointcut() {}
+
+    @Before("pointcut()")          public void logRequest(JoinPoint jp) { ... }
+    @After("pointcut()")           public void logResponse(JoinPoint jp) { ... }
+    @AfterThrowing("pointcut()")   public void logError(JoinPoint jp) { ... }
+}
+```
+
+- Demo: saving a duplicate product logs **Before → AfterThrowing → After**. With `@AfterReturning` instead of `@After`, the "after" log **doesn't run** when there's an exception.
+
+### Q11. Can you use AOP to measure a method's performance, or log its request and response?
+
+**Answer:** **Yes, with `@Around` advice**, since both need logic before and after the method.
+
+1. Create custom annotations: `@TrackExecutionTime` and `@LogPayloads`.
+2. Write an `@Around` advice whose **pointcut matches the annotation**. It must take a **`ProceedingJoinPoint`** (a plain `JoinPoint` won't work).
+
+```java
+@Around("@annotation(com.javatechie.annotation.TrackExecutionTime)")
+public Object trackTime(ProceedingJoinPoint pjp) throws Throwable {
+    long start = System.currentTimeMillis();
+    Object result = pjp.proceed();                     // runs the target method
+    log.info("{} took {} ms", pjp.getSignature(), System.currentTimeMillis() - start);
+    return result;
+}
+```
+
+- Add the annotations to just the methods you want. Demo: `saveProduct()` logs its request and response bodies and *"took 41 ms"*. `getProductByType()` has no annotation, so it doesn't.
+
+### Part 5 quick-review questions
+
+1. Why shouldn't users see a bare 500 error, and how do you return a clear message instead?
+2. What do you extend for a checked vs an unchecked custom exception?
+3. What does Spring Boot 3 give you instead of a custom error DTO?
+4. How do you avoid writing a handler for every exception type?
+5. What dependency and annotations do you need for Bean Validation?
+6. What's the difference between `@NotNull`, `@NotEmpty` and `@NotBlank`?
+7. Which exception does a validation failure throw, and how do you return all the field errors?
+8. How do you build a custom validation annotation?
+9. What are Spring profiles? How do you name the files and activate a profile?
+10. How do you switch environments without profiles?
+11. `@Profile` vs `@Conditional`?
+12. What is AOP, and what's a cross-cutting concern?
+13. Define aspect, join point and pointcut.
+14. What are the five types of advice?
+15. What's the difference between `@After` and `@AfterReturning`?
+16. Which advice measures a method's execution time, and which argument must it take?
+
+<details>
+<summary>Answers</summary>
+
+1. A non-technical user can't tell what went wrong. Throw a custom exception and map it with `@RestControllerAdvice` + `@ExceptionHandler` to a response with the status and message.
+2. Checked: extend `Exception`. Unchecked: extend `RuntimeException`.
+3. `ProblemDetail.forStatusAndDetail(status, message)`, which can be customized with a title, instance and properties.
+4. Catch every exception in a `try/catch`, rethrow one custom exception (e.g. `ProductServiceException`), and write one handler for it.
+5. `spring-boot-starter-validation`, constraint annotations on the DTO (`jakarta.validation.constraints`), and `@Valid` on the `@RequestBody`.
+6. `@NotNull` checks for null, `@NotEmpty` checks for empty, and `@NotBlank` checks both.
+7. `MethodArgumentNotValidException` (400). Handle it and loop over `ex.getBindingResult().getFieldErrors()` into a map of field → message.
+8. Write an annotation with `@Constraint(validatedBy = X.class)` and a default message, plus a class `X implements ConstraintValidator<Annotation, Type>` with `isValid()`.
+9. A separate set of configuration for each environment. Name the files `application-{env}.properties`, mark beans with `@Profile("env")`, and activate with `spring.profiles.active=env` (in properties or as a VM argument).
+10. Use `@ConditionalOnProperty` (or another `@Conditional*`), e.g. keyed on `app.active.environment=prod`.
+11. `@Profile` only activates beans by profile. `@Conditional` is general purpose: property, class, bean, missing bean, and more.
+12. Aspect-Oriented Programming separates cross-cutting concerns from business logic. A cross-cutting concern is secondary logic used in many places: transactions, logging, validation, auditing, notifications.
+13. Aspect: a class holding secondary logic. Join point: the target method where it runs. Pointcut: the expression that selects the join points.
+14. `@Before`, `@After`, `@AfterReturning`, `@AfterThrowing`, `@Around`.
+15. `@After` runs even when the method throws; `@AfterReturning` only runs if no exception is thrown.
+16. `@Around`, which must take a `ProceedingJoinPoint` and call `proceed()`.
 
 </details>
