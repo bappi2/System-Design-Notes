@@ -6,6 +6,7 @@
 |---|---|
 | [1](#part-1) | Spring Boot vs Spring, starters, running the app, `@SpringBootApplication`, auto-configuration, excluding/customizing config, how `run()` works, `CommandLineRunner` |
 | [2](#part-2) | Stereotype annotations, defining beans, dependency injection (types, setter vs constructor, circular deps), `@PostConstruct`, `@Value`/`Environment`, properties vs YAML, external config, `@ConfigurationProperties` |
+| [3](#part-3) | Bean ambiguity (`@Qualifier`, `@Resource`), bean scopes, custom scope, singleton vs prototype, prototype inside singleton, Spring vs Java singleton, `BeanPostProcessor` |
 
 ---
 
@@ -366,5 +367,157 @@ public class DataSourceConfig {
 14. `application.properties`. Breakpoints in `PropertiesPropertySourceLoader.load()` and `YamlPropertySourceLoader.load()` show properties loading first.
 15. `spring.config.import=file:/path/to/test.properties`.
 16. `@ConfigurationProperties(prefix = "...")` on a `@Configuration` class, with fields matching the key names. Gotcha: it needs a no-args constructor.
+
+</details>
+
+---
+
+## Part 3
+
+> **Core message:** When an interface has several beans, pick one with **`@Qualifier`** (or `@Resource`). **Bean scope** controls how many instances exist and how long they live: singleton (default), prototype, request, session, application, websocket, or your own. A prototype injected into a singleton **acts like a singleton** unless you fetch it fresh. **`BeanPostProcessor`** hooks run before and after a bean is initialized.
+
+### Q1. How do you resolve bean dependency ambiguity?
+
+**Answer:** Use **`@Qualifier("beanName")`** (bean name in camelCase).
+
+- Problem: `OrderRepository` has **two** implementations (`OrderRepositoryImpl1`, `OrderRepositoryImpl2`) and you inject the interface → startup fails: *"required a single bean, but 2 were found."*
+
+```java
+@Autowired
+@Qualifier("orderRepositoryImpl2")
+private OrderRepository orderRepository;
+```
+
+### Q2. Can you avoid ambiguity without `@Qualifier`?
+
+**Answer:** **Yes, with `@Resource(name = "orderRepositoryImpl1")`** (`jakarta.annotation`).
+
+| | `@Qualifier` | `@Resource` |
+|---|---|---|
+| Comes from | Spring | Java (Jakarta) |
+| Injects | **By type** | **By name** |
+
+### Q3. What is bean scope? Explain the types.
+
+**Answer:** Bean scope is the **life cycle and visibility** of a bean in the IoC container: how long an instance lives, and when it's created and destroyed.
+
+| Scope | Instances | Where it applies | Use case |
+|---|---|---|---|
+| **singleton** (default) | **One** per application context, shared by everyone | Standalone + web | Most beans |
+| **prototype** | **New instance on every request** to the context | Standalone + web | Stateful objects |
+| **request** | New instance **per HTTP request**, discarded after | Web only | Request data, e.g. form data |
+| **session** | One instance **per user session**, destroyed when the session ends | Web only | User data, auth info |
+| **application** | One instance for the **whole web application**, across all users and sessions | Web only | App-wide caching, shared resources |
+| **websocket** | One instance **per WebSocket session** | WebSocket apps | |
+
+**Demos:**
+
+- **singleton:** call `context.getBean()` 3 times → the constructor prints **once**. Later requests get the in-memory instance. No `@Scope` needed (default).
+- **prototype:** `@Scope("prototype")` → 3 calls print **3 times**.
+- **request:** `@Scope(value = "request", proxyMode = ScopedProxyMode.TARGET_CLASS)` → 10 browser hits = **10** instances.
+  - **`proxyMode` is required:** when the web context starts there's no active request, so Spring injects a **proxy**.
+- **session:** same idea, with `server.servlet.session.timeout=1m` to force a timeout → **one instance per session**. Requests within the same session reuse it; after the timeout, a new session creates a new one.
+
+### Q4. How do you define a custom bean scope?
+
+**Answer:** Implement the **`Scope`** interface, register it, then use it with `@Scope`. Example: **one instance per thread**.
+
+1. **Implement `Scope`** (`org.springframework.beans.factory.config`): mainly `get()` (take the bean from the `ObjectFactory`, store it in a `ThreadLocal` map, return it) and `remove()` (remove it from the map).
+2. **Register it** (Spring can't know a scope name by itself):
+   ```java
+   context.getBeanFactory().registerScope("threadScope", new CustomThreadScope());
+   ```
+3. **Use it:** `@Scope("threadScope")`.
+
+→ Two `getBean()` calls in the child thread return the **same** hashcode. The main thread gets a **different** instance from the child thread.
+
+### Q5. Real-time use cases: singleton vs prototype?
+
+**Answer:** It depends on **statefulness, thread safety, object life cycle and resource management**.
+
+| Singleton | Prototype |
+|---|---|
+| **Database config**: connection pool / cache shared app-wide | **User session data** (web): a separate object per user session |
+| **Stateless service layer**: no mutable state, safely shared across requests | **Thread safety**: a non-thread-safe bean (parser, builder with internal state) → each thread gets its own |
+| **App config / constants** that don't change for the app's lifetime | **Heavy initialization**: dispose of it when done, avoid resource leaks |
+
+### Q6. Can you inject a prototype bean into a singleton? What happens?
+
+**Answer:** **Yes, but it acts like a singleton.** The singleton is created once, so the prototype is injected once and **loses its own scope** (same hashcode every time).
+
+Fixes, so each call gets a new prototype:
+
+| Fix | How | Note |
+|---|---|---|
+| `ApplicationContext` | `context.getBean(PrototypeBean.class)` every time | Works, but **not recommended**: you manage the bean life cycle by hand |
+| `ObjectFactory<PrototypeBean>` | `prototypeFactory.getObject()` | Spring handles creation |
+| **`@Lookup`** (lookup method injection) | A method that returns `null`, annotated `@Lookup` | Spring creates a **dynamic proxy** that returns a new instance on each call |
+
+```java
+@Lookup
+public PrototypeBean getInstance() { return null; }
+```
+
+### Q7. Spring singleton vs plain (Java) singleton?
+
+**Answer:**
+
+- **Spring singleton:** one instance **per application context**. Two contexts → two instances.
+- **Plain Java singleton** (design pattern): one instance **per JVM**.
+
+### Q8. What is `BeanPostProcessor`? How do you use it to customize beans?
+
+**Answer:** An interface with hooks that run custom logic **before and after a bean is initialized**:
+
+```java
+public class PasswordValidationPostProcessor implements BeanPostProcessor {
+    @Override
+    public Object postProcessBeforeInitialization(Object bean, String beanName) {
+        if (bean instanceof User user && !isValid(user.getPassword()))
+            throw new IllegalArgumentException("Invalid password for user " + user.getName());
+        return bean;
+    }
+    @Override
+    public Object postProcessAfterInitialization(Object bean, String beanName) {
+        return bean;   // e.g. logging / monitoring
+    }
+}
+```
+
+- Demo: a `User` bean with a bad password → startup fails with *"Invalid password for user John."*
+- **Use cases:** validate beans (e.g. check a `KafkaTemplate` is configured as expected), modify or add properties, add aspects automatically, run custom code during initialization (logging, monitoring), create dynamic proxies.
+
+### Part 3 quick-review questions
+
+1. What error do you get when an interface has two implementations and you inject the interface?
+2. How do you fix that error?
+3. What's the alternative to `@Qualifier`, and how do the two differ?
+4. What is bean scope?
+5. Name the six bean scopes. Which are web-only?
+6. What's the default scope, and what does it do?
+7. Why does a request- or session-scoped bean need `proxyMode`?
+8. What are the three steps to create a custom bean scope?
+9. Give use cases for singleton and for prototype.
+10. What happens when you inject a prototype bean into a singleton?
+11. Name three ways to get a fresh prototype inside a singleton. Which isn't recommended?
+12. Spring singleton vs Java singleton?
+13. What are `BeanPostProcessor`'s two methods, and what can you use it for?
+
+<details>
+<summary>Answers</summary>
+
+1. "Required a single bean, but 2 were found."
+2. `@Qualifier("beanName")` (camelCase bean name).
+3. `@Resource(name = "...")`. `@Qualifier` is from Spring and injects by type; `@Resource` is from Java (Jakarta) and injects by name.
+4. A bean's life cycle and visibility in the IoC container: how long it lives, and when it's created and destroyed.
+5. Singleton, prototype, request, session, application, websocket. Request, session and application are web-only (websocket is for WebSocket apps).
+6. Singleton: one instance per application context, shared by everyone who asks for it.
+7. When the web context starts there's no active request or session, so Spring injects a proxy instead.
+8. Implement the `Scope` interface (`get()`, `remove()`…), register it with `context.getBeanFactory().registerScope("name", new MyScope())`, then use `@Scope("name")`.
+9. Singleton: DB config/connection pool, stateless services, app config/constants. Prototype: per-user session data, non-thread-safe objects, heavy-initialization objects you dispose of.
+10. It acts like a singleton: it's injected once, so you always get the same instance.
+11. `ApplicationContext.getBean()` (not recommended: manual life cycle), `ObjectFactory.getObject()`, `@Lookup` method injection.
+12. Spring singleton: one per application context. Java singleton: one per JVM.
+13. `postProcessBeforeInitialization` and `postProcessAfterInitialization`. Use cases: validation, modifying properties, adding aspects, logging/monitoring, dynamic proxies.
 
 </details>
