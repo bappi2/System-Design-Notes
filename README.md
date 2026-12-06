@@ -38,6 +38,12 @@ so they're fast to skim before an interview.
 |---|-------|-------|-------|
 | 01 | IoC Container, Beans & @SpringBootApplication | Spring Boot playlist (Hindi) | [Spring Boot Notes](spring-boot/Spring-Boot-Notes.md#01--ioc-container-beans--springbootapplication) |
 
+**Spring Boot Question & Answer — Javatechie** (5 parts): [Spring-Boot-QA-Javatechie](spring-boot/Spring-Boot-QA-Javatechie.md)
+
+| Part | Questions |
+|---|---|
+| [1](spring-boot/Spring-Boot-QA-Javatechie.md#part-1) | Spring Boot vs Spring, starters, running the app, `@SpringBootApplication`, auto-configuration, `run()` internals, `CommandLineRunner` |
+
 ## Note layout
 
 Every summary uses this structure:
