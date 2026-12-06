@@ -7,6 +7,7 @@
 | [1](#part-1) | Spring Boot vs Spring, starters, running the app, `@SpringBootApplication`, auto-configuration, excluding/customizing config, how `run()` works, `CommandLineRunner` |
 | [2](#part-2) | Stereotype annotations, defining beans, dependency injection (types, setter vs constructor, circular deps), `@PostConstruct`, `@Value`/`Environment`, properties vs YAML, external config, `@ConfigurationProperties` |
 | [3](#part-3) | Bean ambiguity (`@Qualifier`, `@Resource`), bean scopes, custom scope, singleton vs prototype, prototype inside singleton, Spring vs Java singleton, `BeanPostProcessor` |
+| [4](#part-4) | REST: HTTP methods, `@PathVariable` vs `@RequestParam`, `@RestController` vs `@Controller`, idempotency, content negotiation, status codes, CORS, file upload, versioning, OpenAPI docs, consuming APIs |
 
 ---
 
@@ -519,5 +520,247 @@ public class PasswordValidationPostProcessor implements BeanPostProcessor {
 11. `ApplicationContext.getBean()` (not recommended: manual life cycle), `ObjectFactory.getObject()`, `@Lookup` method injection.
 12. Spring singleton: one per application context. Java singleton: one per JVM.
 13. `postProcessBeforeInitialization` and `postProcessAfterInitialization`. Use cases: validation, modifying properties, adding aspects, logging/monitoring, dynamic proxies.
+
+</details>
+
+---
+
+## Part 4
+
+> **Core message:** Part 4 is about building REST APIs. Pick the HTTP method that matches the action, use `@PathVariable` for required input and `@RequestParam` for optional input, and know that `@RestController` = `@Controller` + `@ResponseBody`. Return the right status codes, version your API, document it with OpenAPI, and call other services with RestTemplate, Feign, WebClient or RestClient.
+
+### Q1. Which HTTP methods have you used?
+
+**Answer:** These five are used most:
+
+| Method | Purpose |
+|---|---|
+| **POST** | Create a resource |
+| **GET** | Retrieve a resource |
+| **PUT** | Update a resource |
+| **PATCH** | Partial update |
+| **DELETE** | Remove a resource |
+
+### Q2. How do you specify the HTTP method for an endpoint?
+
+**Answer:** Decide the action, then use the matching annotation: `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping`, `@DeleteMapping`.
+
+- **POST and PUT** take a `@RequestBody`, and can also take input in the URL.
+- **GET and DELETE** take their input in the URL, through `@PathVariable` or `@RequestParam`.
+- All of these extend **`@RequestMapping`**, the parent annotation. Older code used it directly: `@RequestMapping(value = "/users", method = RequestMethod.GET)`.
+
+### Q3. Scenario: design an endpoint that filters products by product type.
+
+**Answer:** It's a retrieve operation, so use GET. Pass the type in the URL.
+
+```java
+@GetMapping("/products/search/{productType}")
+public ResponseEntity<List<Product>> getProducts(@PathVariable String productType) {
+    return ResponseEntity.ok(service.getProductByType(productType));
+}
+```
+
+- The interviewer cares about **which annotations you pick and how the input arrives**, not the filter logic.
+- Example: `/products/search/electronics` returns 2 products.
+
+### Q4. Scenario: filter by type if it's given, otherwise return all products.
+
+**Answer:** Use an **optional `@RequestParam`**.
+
+```java
+@GetMapping("/products/filter")
+public ResponseEntity<List<Product>> findProducts(
+        @RequestParam(required = false) String productType) {
+    List<Product> list = productType != null
+            ? service.getProductByType(productType) : service.getAllProducts();
+    return ResponseEntity.ok(list);
+}
+```
+
+- Call it as `/products/filter?productType=education`. Leave the parameter out to get every product.
+- You can also set a fallback: `@RequestParam(defaultValue = "electronics")`.
+
+### Q5. What's the difference between `@PathVariable` and `@RequestParam`?
+
+**Answer:**
+
+| `@PathVariable` | `@RequestParam` |
+|---|---|
+| **Mandatory**: leave it out and you get **404**, because the server can't find that URL | **Can be optional** (`required = false`) |
+| Part of the path: `/search/electronics` | Query string: `/filter?productType=electronics` |
+| Use for required input | Use for optional input, e.g. a Flipkart or Myntra home page that shows everything until you apply a filter |
+
+### Q6. Why `@RestController` and not `@Controller`?
+
+**Answer:** **`@RestController` = `@Controller` + `@ResponseBody`.**
+
+- `@Controller` expects a **view** (ModelAndView) as the return value. A returned string like `"hello"` is treated as a page name. With no `hello.html` page, you get **404**. Add Thymeleaf and a `templates/hello.html`, and that page renders.
+- To return data from a `@Controller`, add `@ResponseBody` and set the media type: `@GetMapping(value = "/message", produces = MediaType.TEXT_PLAIN_VALUE)`.
+- `@RestController` returns any media type with no extra annotations.
+
+### Q7. How do you deserialize a JSON request into an object?
+
+**Answer:** Use **`@RequestBody`** on a POST or PUT handler, with DTO classes that mirror the JSON (for example `Book` with a `List<Author>`).
+
+```java
+@PostMapping("/books")
+public String addBook(@RequestBody Book book) { ... }
+```
+
+- **Gotcha:** JSON keys must match the field names exactly. A mismatch like `bookID` vs `bookId` gives **400 Bad Request**.
+
+### Q8. Can POST do an update? Then why do we need PUT?
+
+**Answer:** Technically yes, but it breaks REST design. Each method has a meaning: POST creates, PUT updates. The real issue is **idempotency**.
+
+- **Idempotent** means repeating the same request doesn't change the server any further.
+- **POST is not idempotent.** Five identical requests create five records.
+- **PUT is idempotent.** Repeating the same update adds nothing new.
+- → Put inserts in POST and updates in PUT. You can write "create if missing, otherwise update" logic in a POST, but it still violates REST principles.
+
+### Q9. Can you send a request body with GET?
+
+**Answer:** **Technically yes, and it works, but it isn't recommended.** If you need a body, use POST or PUT. GET input belongs in the URL.
+
+### Q10. How do you do content negotiation (JSON and XML from one endpoint)?
+
+**Answer:**
+
+1. Set `produces = {"application/json", "application/xml"}` on the endpoint.
+2. Add the **`jackson-dataformat-xml`** dependency. Jackson already handles JSON.
+3. Configure it in properties. The video enables the parameter approach and makes XML the default:
+
+```properties
+spring.mvc.contentnegotiation.favor-parameter=true
+spring.mvc.contentnegotiation.default-content-type=application/xml
+```
+
+→ `/products?format=json` returns JSON, and `?format=xml` returns XML.
+
+### Q11. Which status codes have you seen?
+
+**Answer:**
+
+| Code | Meaning | When you see it |
+|---|---|---|
+| **200** OK | Success | Response contains the requested data |
+| **201** Created | Resource created | After a successful create |
+| **400** Bad Request | Wrong input | E.g. JSON keys don't match the DTO |
+| **401** Unauthorized | Authentication failed | Wrong credentials |
+| **403** Forbidden | Authorization failed | Logged in, but not allowed to use this feature |
+| **404** Not Found | Resource not found | Wrong URL, or a missing path variable |
+| **405** Method Not Allowed | Wrong HTTP method | E.g. calling a GET endpoint with POST |
+| **415** Unsupported Media Type | Wrong content type | Sending XML when the server expects JSON |
+| **500** Internal Server Error | Generic server error | Something unexpected failed on the server |
+| **502** Bad Gateway | Upstream unhealthy | A service you depend on is down |
+
+### Q12. How do you customize the status code?
+
+**Answer:** Use **`@ResponseStatus`**.
+
+- `@ResponseStatus(HttpStatus.CREATED)` on a POST returns **201** instead of 200.
+- `@ResponseStatus(HttpStatus.NO_CONTENT)` on a PUT returns **204**.
+
+### Q13. How do you enable cross-origin requests (CORS)?
+
+**Answer:** **CORS** is a browser security feature that controls which domains can call your app.
+
+- **Annotation:** `@CrossOrigin(origins = "http://localhost:4200")` on a controller lets an Angular app on that host and port call it.
+- **Java config:** override `addCorsMappings` in a config class:
+
+```java
+registry.addMapping("/api/**")
+        .allowedOrigins("http://localhost:4200")    // "*" allows every origin
+        .allowedMethods("GET", "POST", "PUT", "DELETE")
+        .allowCredentials(true)
+        .maxAge(3600);   // seconds to cache the pre-flight check
+```
+
+- The **pre-flight request** is the browser's first check that the real request is safe to send.
+
+### Q14. How do you upload a file?
+
+**Answer:** Use the **`MultipartFile`** type. A file is binary content, not a JSON object.
+
+- Take `MultipartFile file` as the input. You can get `file.getOriginalFilename()` and the bytes, then write them wherever you like.
+
+### Q15. How do you version a REST API?
+
+**Answer:** Versioning keeps the API **backward compatible**. Instead of changing a live endpoint and risking a corner case you missed, add a new version next to it.
+
+| Strategy | Example |
+|---|---|
+| **URI path** | `/flight/v1/bookNow` and `/flight/v2/bookNow` |
+| **Request parameter** | `/flight/bookNow?version=2`, then branch on `version` |
+| **Header** | `API-VERSION: 2` header, then branch on it |
+
+### Q16. How do you document a REST API?
+
+**Answer:** Use **Swagger / OpenAPI 3** with zero code. Add the **`springdoc-openapi-starter-webmvc-ui`** dependency.
+
+- `/swagger-ui.html` shows every controller, endpoint and schema, and you can **try requests out** right there (**Try it out**).
+- `/v3/api-docs` gives the API description as JSON. Add `.yaml` to download it as YAML.
+
+### Q17. How do you hide endpoints from the docs?
+
+**Answer:** Add **`@Hidden`** to a method or a controller. If every endpoint in a controller is hidden, the whole section disappears from the docs.
+
+- `@Operation(summary = "...")` adds a short description to an endpoint.
+
+### Q18. How do you consume a REST API?
+
+**Answer:** There are four options:
+
+| Client | How | When |
+|---|---|---|
+| **RestTemplate** | Define a bean, then `restTemplate.getForObject(url, UserResponse[].class)` (use `postForObject` for POST, and so on) | Traditional synchronous calls |
+| **Feign client** | Netflix, declarative: an interface with `@FeignClient(name, url)` + `@GetMapping("/users")`, enabled with `@EnableFeignClients`. Spring generates the code at runtime | Simple, type-safe and easy to test, with built-in load balancing and service discovery (Eureka) |
+| **WebClient** | `webClient.get().uri("/users").retrieve().bodyToFlux(...)` | **Reactive**, asynchronous, non-blocking. Not recommended for traditional code, since you'd have to `.block()` |
+| **RestClient** | Spring Boot **3.2+** (the video calls it the "advanced REST client") | Newer option, covered in a separate Javatechie video |
+
+- DTOs only need the fields you care about. Others (like a nested `address`) can be left out.
+
+### Part 4 quick-review questions
+
+1. What are the five main HTTP methods and their purposes?
+2. What's the parent annotation of `@GetMapping`, `@PostMapping` and the others, and how was it used before them?
+3. Which methods take a `@RequestBody`, and where does GET's input go?
+4. What's the difference between `@PathVariable` and `@RequestParam`?
+5. How do you make a request parameter optional, and give it a default value?
+6. Why does `@Controller` return 404 for a plain string, and how do you fix it?
+7. What is `@RestController` made of?
+8. How do you map JSON to an object, and what's the common gotcha?
+9. What does idempotent mean? Which of POST and PUT is idempotent?
+10. Can you send a body with GET?
+11. What do you need for content negotiation?
+12. What's the difference between 401 and 403? When do you get 405 and 415?
+13. How do you return 201 from a create endpoint?
+14. What are two ways to enable CORS, and what is a pre-flight request?
+15. Which type do you use for file uploads?
+16. What are three API versioning strategies?
+17. How do you document an API, and how do you hide an endpoint from the docs?
+18. Name four ways to consume a REST API. When would you use WebClient?
+
+<details>
+<summary>Answers</summary>
+
+1. POST creates, GET retrieves, PUT updates, PATCH partially updates, DELETE removes.
+2. `@RequestMapping`, e.g. `@RequestMapping(value = "/users", method = RequestMethod.GET)`.
+3. POST and PUT. GET's input goes in the URL (path variable or request parameter).
+4. Path variable: mandatory and part of the path (leave it out and you get 404). Request parameter: query string, can be optional.
+5. `@RequestParam(required = false)` and `@RequestParam(defaultValue = "...")`.
+6. `@Controller` expects a view, so the string is treated as a page name and no page matches. Add `@ResponseBody` (with `produces`), or use `@RestController`.
+7. `@Controller` + `@ResponseBody`.
+8. `@RequestBody` with DTOs that mirror the JSON. JSON keys must match the field names, or you get 400.
+9. Repeating the same request doesn't change the server any further. PUT is idempotent; POST is not.
+10. Technically yes, and it works, but it isn't recommended. Use POST or PUT for a body.
+11. `produces = {json, xml}`, the `jackson-dataformat-xml` dependency, and `spring.mvc.contentnegotiation.*` properties (`?format=json` or `?format=xml`).
+12. 401 means authentication failed (wrong credentials); 403 means you're authenticated but not authorized. 405 is the wrong HTTP method; 415 is the wrong media type.
+13. `@ResponseStatus(HttpStatus.CREATED)`.
+14. `@CrossOrigin(origins = ...)`, or a Java config that overrides `addCorsMappings`. The pre-flight is the browser's first check that the real request is safe to send.
+15. `MultipartFile`.
+16. URI path (`/v1/`, `/v2/`), request parameter (`?version=`), header (`API-VERSION`).
+17. Swagger / OpenAPI with `springdoc-openapi-starter-webmvc-ui` (`/swagger-ui.html`, `/v3/api-docs`). Hide an endpoint with `@Hidden`.
+18. RestTemplate, Feign client, WebClient, RestClient. Use WebClient for reactive, non-blocking code.
 
 </details>

@@ -45,6 +45,7 @@ so they're fast to skim before an interview.
 | [1](spring-boot/Spring-Boot-QA-Javatechie.md#part-1) | Spring Boot vs Spring, starters, running the app, `@SpringBootApplication`, auto-configuration, `run()` internals, `CommandLineRunner` |
 | [2](spring-boot/Spring-Boot-QA-Javatechie.md#part-2) | Stereotype annotations, beans, dependency injection, `@PostConstruct`, `@Value`, properties vs YAML, external config, `@ConfigurationProperties` |
 | [3](spring-boot/Spring-Boot-QA-Javatechie.md#part-3) | `@Qualifier`/`@Resource`, bean scopes, custom scope, prototype inside singleton, `BeanPostProcessor` |
+| [4](spring-boot/Spring-Boot-QA-Javatechie.md#part-4) | REST: HTTP methods, path variable vs request param, `@RestController`, idempotency, status codes, CORS, versioning, OpenAPI, REST clients |
 
 ## Note layout
 
