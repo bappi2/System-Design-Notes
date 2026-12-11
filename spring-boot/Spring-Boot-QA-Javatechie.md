@@ -1,6 +1,6 @@
 # Spring Boot Question & Answer — Javatechie
 
-**Source:** [Javatechie](https://www.youtube.com/@Javatechie) — *Spring Boot Interview Mastery | Question & Answer Guide for Developers* (5 parts)
+**Source:** [Javatechie](https://www.youtube.com/@Javatechie) — *Spring Boot Interview Mastery | Question & Answer Guide for Developers* (ongoing series)
 
 | Part | Questions |
 |---|---|
@@ -9,6 +9,8 @@
 | [3](#part-3) | Bean ambiguity (`@Qualifier`, `@Resource`), bean scopes, custom scope, singleton vs prototype, prototype inside singleton, Spring vs Java singleton, `BeanPostProcessor` |
 | [4](#part-4) | REST: HTTP methods, `@PathVariable` vs `@RequestParam`, `@RestController` vs `@Controller`, idempotency, content negotiation, status codes, CORS, file upload, versioning, OpenAPI docs, consuming APIs |
 | [5](#part-5) | Exception handling (`@RestControllerAdvice`, `ProblemDetail`), bean validation (built-in + custom), profiles vs `@Conditional`, AOP (aspects, join points, pointcuts, advice, `@Around`) |
+| 6 | *Not added yet* |
+| [7](#part-7) | Auditing (JPA, MongoDB, base entity, microservices), transaction management, isolation vs propagation, `@Transactional` on private methods, transactions across microservices |
 
 ---
 
@@ -994,5 +996,188 @@ public Object trackTime(ProceedingJoinPoint pjp) throws Throwable {
 14. `@Before`, `@After`, `@AfterReturning`, `@AfterThrowing`, `@Around`.
 15. `@After` runs even when the method throws; `@AfterReturning` only runs if no exception is thrown.
 16. `@Around`, which must take a `ProceedingJoinPoint` and call `proceed()`.
+
+</details>
+
+---
+
+## Part 7
+
+> **Core message:** **Auditing** records who changed an entity and when: `@EntityListeners` plus the four `@CreatedDate`/`@LastModifiedDate`/`@CreatedBy`/`@LastModifiedBy` fields, an `AuditorAware`, and `@EnableJpaAuditing`. Across microservices, use a central audit service fed by Kafka. **`@Transactional`** runs a group of DB operations as one unit: all commit or all roll back. It works through an **AOP proxy**, so it doesn't apply to private methods or across microservices (use Saga, 2PC or Outbox there).
+
+### Q1. How do you handle auditing?
+
+**Answer:** First, **why:** if someone changes a record (e.g. iPhone 16 stock goes from 10 to 2), you need to know **who** did it, **when**, and **why**, for debugging and accountability, across every entity.
+
+Four steps:
+
+1. **On the entity:** `@EntityListeners(AuditingEntityListener.class)` (Spring Data JPA).
+2. **Add the audit fields:**
+   ```java
+   @CreatedDate        private LocalDateTime createdAt;
+   @LastModifiedDate   private LocalDateTime updatedAt;
+   @CreatedBy          private String createdBy;
+   @LastModifiedBy     private String updatedBy;
+   ```
+   The field names are up to you; the annotations aren't.
+3. **`AuditorAware` implementation:** override `getCurrentAuditor()` to return the current user. Hard-code it for testing, then read the logged-in user from Spring Security:
+   ```java
+   public Optional<String> getCurrentAuditor() {
+       Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+       return Optional.of(auth.getName());
+   }
+   ```
+4. **Enable it:** `@EnableJpaAuditing` on a config class or the main class.
+
+- On update, `createdAt` and `createdBy` **stay the same**; `updatedAt` and `updatedBy` change (e.g. to `admin` after a basic-auth login).
+
+### Q2. Which annotations are used for auditing?
+
+**Answer:**
+
+| Annotation | Purpose |
+|---|---|
+| `@EntityListeners(AuditingEntityListener.class)` | Turns auditing on for the entity |
+| `@CreatedDate` / `@LastModifiedDate` | When it was created / last modified |
+| `@CreatedBy` / `@LastModifiedBy` | Who created / last modified it |
+| `@EnableJpaAuditing` | Enables JPA auditing for the app |
+
+### Q3. How do you audit a NoSQL database like MongoDB?
+
+**Answer:** The same way. The only change is **`@EnableMongoAuditing`** instead of `@EnableJpaAuditing`. The field annotations and `AuditorAware` stay the same.
+
+### Q4. How do you customize auditing? Do 100 entities need the four fields each?
+
+**Answer:** No. Put them in a **base entity** and have every entity extend it.
+
+```java
+@MappedSuperclass                               // no table of its own; fields go to child classes
+@EntityListeners(AuditingEntityListener.class)
+public abstract class BaseEntity {
+    @CreatedDate private LocalDateTime createdAt;
+    @LastModifiedDate private LocalDateTime updatedAt;
+    @CreatedBy private String createdBy;
+    @LastModifiedBy private String updatedBy;
+}
+
+@Entity
+@EqualsAndHashCode(callSuper = true)            // Lombok: include parent fields
+public class Item extends BaseEntity { ... }
+```
+
+- **Lombok gotcha:** `@Data` on a subclass warns that equals/hashCode don't call the superclass. Add `@EqualsAndHashCode(callSuper = true)`.
+- Customizing the current user (`AuditorAware` reading from the security context) is the other main customization.
+
+### Q5. How do you track entity changes across users in a microservices architecture?
+
+**Answer:** A **centralized audit service**. In-app auditing doesn't work here, because each microservice has its **own database** (database per service).
+
+```mermaid
+flowchart LR
+    O[Order service] -- "entity change event" --> K[(Kafka)]
+    I[Inventory service] -- "entity change event" --> K
+    D[Dispatch service] -- "entity change event" --> K
+    K --> A[Audit service] --> DB[(Audit DB / cloud storage)]
+```
+
+- Each service **publishes** an event to Kafka when it changes an entity (similar to event sourcing).
+- The audit service **listens** and stores each change: ID, action (CREATE/UPDATE), user (e.g. Sam, John), time, the full **JSON payload**, and the DB timestamp.
+
+### Q6. What is transaction management, and how does it work?
+
+**Answer:** A way to run a **group of DB operations in one boundary**: **all changes commit together, or all roll back** on any failure, so data stays **consistent**.
+
+- **Example:** I send ₹1,000 to Sam. It's deducted from my account, but a network problem means it never reaches Sam's account. Without a transaction, the money is gone. With one, the deduction **rolls back**.
+- **Demo:** Sam sends ₹500, with a forced exception before the receiver's account is updated:
+  - **Without `@Transactional`:** Sam's balance drops 15,000 → 14,500, but mine stays 9,500. **Inconsistent.**
+  - **With `@Transactional`:** both balances stay the same. The deduction rolled back.
+
+### Q7. How do you handle transactions in your application?
+
+**Answer:** Add **`@Transactional`** to the service method whose logic should run as one unit. Spring commits everything if it succeeds and rolls back everything if it fails.
+
+- With plain **JDBC** (no Spring Data JPA), you manage it by hand: begin, commit, roll back.
+
+### Q8. What are isolation and propagation?
+
+**Answer:**
+
+- **Isolation:** when **two threads run the same transactional method at the same time**, controls how one thread's changes show up for the other. E.g. 10 tickets left and thread 1 books 4: does thread 2 see 6 or 10?
+  - Levels: `DEFAULT`, `READ_UNCOMMITTED`, `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE`.
+- **Propagation:** when a transactional method **M1 calls another method M2**, controls how M2 behaves in M1's transaction: does it join M1's transaction, start its own, roll back with M1, or carry on?
+  - Types: `REQUIRED`, `SUPPORTS`, `MANDATORY`, `REQUIRES_NEW`, `NOT_SUPPORTED`, `NEVER`, `NESTED`. Only a few are common in industry.
+- The video points to Javatechie's separate *Spring Boot Transaction Management (real-time inventory system)* videos for each level and type in detail.
+
+### Q9. Can you use `@Transactional` on a private method?
+
+**Answer:** **No.** Spring applies transactions through an **AOP proxy**, and a proxy can't see or override a private method.
+
+Roughly, Spring generates this behind the scenes:
+
+```java
+class AccountServiceProxy extends AccountService {        // CGLIB subclass
+    private final AccountService target;
+    @Override
+    public void transfer(...) {
+        // begin transaction
+        try   { target.transfer(...); /* commit */ }
+        catch (Exception e) { /* roll back */ }
+    }
+    // a private doSomething() can't be overridden here → no transaction
+}
+```
+
+### Q10. How do you handle transactions in distributed microservices?
+
+**Answer:** Use a distributed transaction pattern:
+
+- **Saga** pattern
+- **Two-phase commit (2PC)**
+- **Outbox** pattern
+
+The video doesn't explain these; Javatechie has a separate Saga video (built with WebFlux).
+
+### Q11. Can you use `@Transactional` across multiple microservices?
+
+**Answer:** **No.** A Spring transaction is **local to one application context and one database connection**.
+
+- The order service and the payment service each have their own **transaction boundary**.
+- Once you call another service over HTTP or gRPC, you're **outside** your boundary. If the order service fails, it can't roll back the payment service.
+- → Use Saga, 2PC or Outbox instead.
+
+### Part 7 quick-review questions
+
+1. Why do you need auditing?
+2. What are the four steps to enable JPA auditing?
+3. Which four annotations go on the audit fields?
+4. How does `AuditorAware` get the logged-in user?
+5. What changes for MongoDB auditing?
+6. How do you avoid repeating the audit fields in every entity, and what's the Lombok gotcha?
+7. Why doesn't in-app auditing work in microservices, and what do you use instead?
+8. What is transaction management? Explain it with the bank transfer example.
+9. How do you enable transactions with Spring Data JPA, and what changes with plain JDBC?
+10. What's the difference between isolation and propagation?
+11. Name the isolation levels and propagation types.
+12. Why doesn't `@Transactional` work on private methods?
+13. Name three patterns for distributed transactions.
+14. Why can't `@Transactional` span multiple microservices?
+
+<details>
+<summary>Answers</summary>
+
+1. To know who changed an entity, when, and why: for debugging and accountability.
+2. `@EntityListeners(AuditingEntityListener.class)` on the entity, the audit fields with their annotations, an `AuditorAware` implementation, and `@EnableJpaAuditing`.
+3. `@CreatedDate`, `@LastModifiedDate`, `@CreatedBy`, `@LastModifiedBy`.
+4. `SecurityContextHolder.getContext().getAuthentication().getName()` inside `getCurrentAuditor()`.
+5. Use `@EnableMongoAuditing` instead of `@EnableJpaAuditing`; everything else stays the same.
+6. Put them in a `@MappedSuperclass` base entity with `@EntityListeners`, and extend it. With Lombok `@Data`, add `@EqualsAndHashCode(callSuper = true)`.
+7. Each microservice has its own database. Use a central audit service: services publish change events to Kafka, and the audit service stores them (action, user, time, JSON payload).
+8. Running a group of DB operations as one unit: all commit or all roll back. If ₹1,000 leaves my account but never reaches Sam's, the deduction rolls back.
+9. `@Transactional` on the service method. With plain JDBC you begin, commit and roll back by hand.
+10. Isolation: how concurrent threads in the same transactional method see each other's changes. Propagation: how a method called from a transactional method behaves in that transaction.
+11. Isolation: DEFAULT, READ_UNCOMMITTED, READ_COMMITTED, REPEATABLE_READ, SERIALIZABLE. Propagation: REQUIRED, SUPPORTS, MANDATORY, REQUIRES_NEW, NOT_SUPPORTED, NEVER, NESTED.
+12. Spring applies transactions through an AOP proxy (a subclass), which can't override a private method.
+13. Saga, two-phase commit, Outbox.
+14. A Spring transaction is local to one application context and one DB connection. A call to another service over HTTP or gRPC is outside that boundary.
 
 </details>

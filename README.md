@@ -38,7 +38,7 @@ so they're fast to skim before an interview.
 |---|-------|-------|-------|
 | 01 | IoC Container, Beans & @SpringBootApplication | Spring Boot playlist (Hindi) | [Spring Boot Notes](spring-boot/Spring-Boot-Notes.md#01--ioc-container-beans--springbootapplication) |
 
-**Spring Boot Question & Answer — Javatechie** (5 parts): [Spring-Boot-QA-Javatechie](spring-boot/Spring-Boot-QA-Javatechie.md)
+**Spring Boot Question & Answer — Javatechie**: [Spring-Boot-QA-Javatechie](spring-boot/Spring-Boot-QA-Javatechie.md)
 
 | Part | Questions |
 |---|---|
@@ -47,6 +47,7 @@ so they're fast to skim before an interview.
 | [3](spring-boot/Spring-Boot-QA-Javatechie.md#part-3) | `@Qualifier`/`@Resource`, bean scopes, custom scope, prototype inside singleton, `BeanPostProcessor` |
 | [4](spring-boot/Spring-Boot-QA-Javatechie.md#part-4) | REST: HTTP methods, path variable vs request param, `@RestController`, idempotency, status codes, CORS, versioning, OpenAPI, REST clients |
 | [5](spring-boot/Spring-Boot-QA-Javatechie.md#part-5) | Exception handling, bean validation, profiles vs `@Conditional`, AOP |
+| [7](spring-boot/Spring-Boot-QA-Javatechie.md#part-7) | Auditing, transaction management, isolation & propagation, distributed transactions |
 
 ## Note layout
 
