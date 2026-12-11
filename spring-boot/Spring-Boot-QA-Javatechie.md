@@ -9,7 +9,7 @@
 | [3](#part-3) | Bean ambiguity (`@Qualifier`, `@Resource`), bean scopes, custom scope, singleton vs prototype, prototype inside singleton, Spring vs Java singleton, `BeanPostProcessor` |
 | [4](#part-4) | REST: HTTP methods, `@PathVariable` vs `@RequestParam`, `@RestController` vs `@Controller`, idempotency, content negotiation, status codes, CORS, file upload, versioning, OpenAPI docs, consuming APIs |
 | [5](#part-5) | Exception handling (`@RestControllerAdvice`, `ProblemDetail`), bean validation (built-in + custom), profiles vs `@Conditional`, AOP (aspects, join points, pointcuts, advice, `@Around`) |
-| 6 | *Not added yet* |
+| [6](#part-6) | Persistence: Spring Data JPA setup, naming strategy, JPA vs Hibernate vs Spring Data JPA, multiple datasources, custom queries (derived, JPQL, native), entity relationships, join queries + DTOs, pagination & sorting |
 | [7](#part-7) | Auditing (JPA, MongoDB, base entity, microservices), transaction management, isolation vs propagation, `@Transactional` on private methods, transactions across microservices |
 
 ---
@@ -996,6 +996,265 @@ public Object trackTime(ProceedingJoinPoint pjp) throws Throwable {
 14. `@Before`, `@After`, `@AfterReturning`, `@AfterThrowing`, `@Around`.
 15. `@After` runs even when the method throws; `@AfterReturning` only runs if no exception is thrown.
 16. `@Around`, which must take a `ProceedingJoinPoint` and call `proceed()`.
+
+</details>
+
+---
+
+## Part 6
+
+> **Core message:** Part 6 covers the persistence layer. **Spring Data JPA** (an abstraction over JPA, which Hibernate implements) connects the app to the DB in three steps: **entity → repository → datasource properties**. It gives you built-in CRUD, **derived query methods**, `@Query` (JPQL or native SQL), multiple datasources (mark one `@Primary`), entity relationships, join queries mapped to DTOs, and **pagination and sorting**.
+
+### Q1. How does your app talk to the database? Which framework do you use?
+
+**Answer:** Options include JDBC, Hibernate, JPA and Spring Data JPA. In a Spring Boot app, answer **Spring Data JPA**. Connecting takes three steps:
+
+**1. Entity**
+
+```java
+@Entity
+@Table(name = "employee_tbl")                         // optional: defaults to the class name
+public class Employee {
+    @Id                                               // primary key (required)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)   // auto-increment
+    private Long id;
+    @Column(name = "EMP_NAME")                        // optional: custom column name
+    private String name;
+    private String departmentName;
+    private double salary;
+    ...
+}
+```
+
+- ID generators: `IDENTITY`, `SEQUENCE`, `UUID`, `AUTO`.
+
+**2. Repository:** an interface that extends `JpaRepository<EntityType, PrimaryKeyType>`.
+
+```java
+public interface EmployeeRepository extends JpaRepository<Employee, Long> { }
+```
+
+**3. Properties** (in `.properties` or `.yml`):
+
+```properties
+# DataSource: always needed, even with plain JDBC
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.datasource.url=jdbc:mysql://localhost:3306/javatechie
+spring.datasource.username=root
+spring.datasource.password=password
+
+# JPA
+spring.jpa.show-sql=true                 # print the generated SQL
+spring.jpa.hibernate.ddl-auto=update     # update the table if it exists; "create" recreates it on every start
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+```
+
+- The **dialect** is what lets JPA **generate the SQL for you**: `CREATE TABLE` and `INSERT` show up in the log, though you never wrote them. Each DB (MySQL, Postgres, Oracle) has its own dialect.
+
+### Q2. Why configure a physical naming strategy?
+
+**Answer:** By default, JPA **renames columns**: `departmentName` becomes `department_name`, and `emailId` becomes `email_id`. To keep column names exactly as you defined them:
+
+```properties
+spring.jpa.hibernate.naming.physical-strategy=org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+```
+
+→ Columns are created as `departmentName`, `emailId`, `EMP_NAME`.
+
+### Q3. What are the key benefits of Spring Data JPA?
+
+**Answer:**
+
+- A **high-level abstraction** over JPA entities through repositories.
+- **Built-in CRUD**, so far less boilerplate:
+
+| Operation | Method |
+|---|---|
+| Create | `save(entity)` |
+| Read | `findAll()`, `findById(id)` |
+| Update | `findById(id)` → set the new values → `save()`. It updates rather than inserts, because the ID already exists |
+| Delete | `delete(entity)`, `deleteById(id)`, `deleteAll()` |
+
+- **Query methods derived from the method name**, so you don't write the query:
+
+```java
+List<Employee> findByDepartmentName(String departmentName);
+List<Employee> findBySalaryAndAge(double salary, int age);
+```
+
+### Q4. Hibernate and JPA have similar features. Why Spring Data JPA?
+
+**Answer:** They're three layers:
+
+| | What it is | Analogy |
+|---|---|---|
+| **JPA** | A **specification**: standard APIs and methods, with **no implementation** | Interface |
+| **Hibernate** | An **ORM tool** that **implements** JPA: maps Java objects to tables, and adds **caching** and **transactions** | Implementation |
+| **Spring Data JPA** | An **abstraction on top of JPA**: repositories, built-in CRUD, derived queries | A layer above both |
+
+### Q5. How do you connect multiple databases in one application?
+
+**Answer:** **Yes, you can.** Example: orders in MySQL, payments in Oracle. For one DB, Spring Data JPA quietly creates the **EntityManager** and **TransactionManager** for you. With several, you **configure each one yourself**:
+
+```mermaid
+flowchart LR
+    E1[Employee entity + repo] --> DS1[DataSource 1] --> EM1[EntityManager 1] --> TM1[TransactionManager 1] --> DB1[(MySQL / schema DS1)]
+    E2[Department entity + repo] --> DS2[DataSource 2] --> EM2[EntityManager 2] --> TM2[TransactionManager 2] --> DB2[(Oracle / schema DS2)]
+```
+
+1. **Separate entities and repositories** for each DB.
+2. **Separate datasource properties**, with a prefix of your choice: `spring.datasource.employee.url=...javatechie_ds1` and `spring.datasource.department.url=...javatechie_ds2`.
+3. **One config class per datasource:** load the properties → build the `DataSource` → give it to the **EntityManager**, along with the entity packages it handles (several entities can share one DB) → give that to the **TransactionManager**.
+4. Mark **one** config's beans **`@Primary`**.
+
+- **Why `@Primary`?** With more than one datasource, Spring needs a **default**. When nothing is specified, it uses the `@Primary` datasource, EntityManager and TransactionManager.
+- Demo: two MySQL schemas, `javatechie_ds1` and `javatechie_ds2`. The employee table goes to DS1 and the department table to DS2.
+
+### Q6. What are the ways to write custom queries?
+
+**Answer:** Three. Example: employees with salary greater than X.
+
+```java
+// 1. Derived method name: the name must follow the syntax exactly
+List<Employee> findBySalaryGreaterThan(double salary);
+
+// 2. JPQL: entity alias + fields; any method name works
+@Query("SELECT e FROM Employee e WHERE e.salary > :salary")
+List<Employee> findEmployeeWithJPQL(@Param("salary") double salary);
+
+// 3. Native SQL
+@Query(value = "SELECT * FROM employee WHERE salary > ?1", nativeQuery = true)
+List<Employee> findEmployeeWithSQL(double salary);
+```
+
+- **JPQL vs SQL:** `SELECT * FROM employee WHERE salary = ?` becomes `SELECT e FROM Employee e WHERE e.salary = :salary`. The main difference is the **alias**.
+- Derived methods generate JPQL behind the scenes, so the log shows an aliased query.
+- **Clauses work in method names:** `findByAgeBetween(int minAge, int maxAge)`.
+- **Aggregates (AVG, MIN, MAX…) don't**, so use `@Query`:
+
+```java
+@Query("SELECT AVG(e.salary) FROM Employee e")
+Optional<Double> getAverageSalary();
+```
+
+- **Gotcha:** a method in the repository without `@Query` is read as a derived query. If its name doesn't follow the syntax, the app fails to start.
+
+### Q7. How do you define entity relationships (association mapping)?
+
+**Answer:** Typical scenario: **one customer can place many orders**. Map it **bidirectionally**: one-to-many from customer, many-to-one from order.
+
+- ⚠️ This is **not recommended in microservices**, where each service has its own DB (database per service).
+
+```java
+@Entity
+public class Customer {
+    @Id @GeneratedValue private Long id;
+    private String name;
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL)
+    private List<Order> orders;
+}
+
+@Entity
+public class Order {
+    @Id @GeneratedValue private Long id;
+    private String name;
+    private int quantity;
+    private double price;
+    @ManyToOne
+    @JoinColumn(name = "customer_id")       // foreign key column in the order table
+    private Customer customer;
+}
+```
+
+- **`mappedBy = "customer"`** names the field in the child that maps the relationship. The customer is the **owner** of the relationship.
+- **`CascadeType.ALL`:** every operation on the parent also applies to its children. Saving a customer saves its orders.
+- In the `orders` table, `customer_id` (the customer's primary key) is a **foreign key**. That's how you know which customer placed which order.
+- When saving, set the customer on each order so the many-to-one side is filled in too.
+- There are four mapping types: **one-to-one, one-to-many, many-to-one, many-to-many**.
+
+### Q8. Can you run a join query in Spring Data JPA?
+
+**Answer:** **Yes**, with `@Query`. (Again, avoid this in microservices.) Example: each customer's name and order count.
+
+```java
+@Query("SELECT c.name, COUNT(o) FROM Customer c JOIN c.orders o GROUP BY c.id")
+List<Object[]> findCustomerNameAndOrderCount();
+```
+
+- The result comes back as `Object[]` rows, e.g. `["John Smith", 4]`.
+- **Better:** map it straight to a DTO using a **constructor expression**:
+
+```java
+@Query("SELECT new com.javatechie.dto.CustomerOrderDTO(c.name, COUNT(o), SUM(o.price)) " +
+       "FROM Customer c JOIN c.orders o GROUP BY c.id")
+List<CustomerOrderDTO> findCustomerOrderSummary();
+```
+
+- The DTO constructor must match the selected fields **exactly**: same number and order. Add or remove a field and it breaks.
+
+### Q9. How do you implement pagination and sorting?
+
+**Answer:** The usual framing: *"We have thousands or millions of records. How do we show them in the UI without loading everything?"*
+
+- **Sorting:** dynamic on any field, ascending or descending:
+  ```java
+  repository.findAll(Sort.by(Sort.Direction.ASC, field));
+  ```
+- **Pagination:** set a **page size** (rows per page, stays fixed) and a **page number / offset** (which page, starting at 0):
+  ```java
+  repository.findAll(PageRequest.of(pageNumber, pageSize));
+  ```
+  - With 20 rows and size 5: page 0 → rows 1–5, page 1 → 6–10, page 2 → 11–15, page 3 → 16–20.
+  - With size 10, there are only pages 0 and 1. The `Page` response also tells you the **total pages**.
+- **Both together:**
+  ```java
+  repository.findAll(PageRequest.of(pageNumber, pageSize).withSort(Sort.by(field)));
+  ```
+  E.g. page 1 with size 10, sorted by age.
+- Pass the field name exactly as it is in the entity (e.g. `departmentName`).
+
+### Part 6 quick-review questions
+
+1. What are the three steps to connect a Spring Boot app to a DB with Spring Data JPA?
+2. Which annotations does an entity need, and which are optional?
+3. What are the type arguments of `JpaRepository`?
+4. What does `ddl-auto=update` do vs `create`? What does the dialect do?
+5. Why configure a physical naming strategy?
+6. What are the key benefits of Spring Data JPA?
+7. How do you update a record with Spring Data JPA?
+8. What's the difference between JPA, Hibernate and Spring Data JPA?
+9. How do you connect two databases in one app?
+10. Why mark one datasource `@Primary`?
+11. What are three ways to write a custom query?
+12. How does JPQL differ from SQL?
+13. Can derived method names do aggregates like AVG? What do you use instead?
+14. How do you map "one customer has many orders"? What do `mappedBy` and `CascadeType.ALL` do?
+15. Why avoid entity relationships and joins in microservices?
+16. How do you map a join query's result to a DTO?
+17. What's the difference between page size and page number? With 20 rows and size 5, what does page 2 return?
+18. How do you combine pagination and sorting?
+
+<details>
+<summary>Answers</summary>
+
+1. Create an entity, create a repository extending `JpaRepository`, and set the datasource + JPA properties.
+2. Required: `@Entity` and `@Id`. Optional: `@Table`, `@Column`, `@GeneratedValue` (for auto-generated IDs).
+3. `JpaRepository<EntityType, PrimaryKeyType>`.
+4. `update` updates the table if it exists; `create` recreates it on every start. The dialect lets JPA generate SQL for that specific DB.
+5. By default JPA renames camelCase fields to snake_case columns (`departmentName` → `department_name`). `PhysicalNamingStrategyStandardImpl` keeps the names as written.
+6. A high-level abstraction over JPA, built-in CRUD methods (less boilerplate), and queries derived from method names.
+7. `findById(id)`, set the new values, then `save()`. It updates because the ID already exists.
+8. JPA is a specification (interfaces, no implementation). Hibernate is an ORM tool that implements JPA (plus caching and transactions). Spring Data JPA is an abstraction on top of JPA.
+9. Separate entities/repos and prefixed datasource properties, plus one config class per DB that builds its DataSource → EntityManager → TransactionManager. Mark one set `@Primary`.
+10. With several datasources, Spring needs a default to use when none is specified.
+11. A derived method name (`findBySalaryGreaterThan`), JPQL with `@Query`, or native SQL with `@Query(nativeQuery = true)`.
+12. JPQL queries entities using an alias (`SELECT e FROM Employee e WHERE e.salary > :salary`), not tables.
+13. No. Use `@Query`, e.g. `SELECT AVG(e.salary) FROM Employee e`.
+14. `@OneToMany(mappedBy = "customer", cascade = CascadeType.ALL)` on the customer, and `@ManyToOne @JoinColumn(name = "customer_id")` on the order. `mappedBy` names the child field that maps the relationship; `CascadeType.ALL` applies operations on the parent to its children.
+15. Each microservice has its own database (database per service), so there are no cross-service tables to relate or join.
+16. A JPQL constructor expression: `SELECT new com.x.Dto(c.name, COUNT(o), SUM(o.price)) ...`. The constructor must match the selected fields exactly.
+17. Page size is the rows per page (fixed); page number is which page, starting at 0. Page 2 returns rows 11–15.
+18. `findAll(PageRequest.of(page, size).withSort(Sort.by(field)))`.
 
 </details>
 
