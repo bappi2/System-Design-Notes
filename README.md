@@ -52,6 +52,8 @@ so they're fast to skim before an interview.
 
 **Java Stream API Coding Questions — Javatechie:** [Java-Stream-API-Javatechie](spring-boot/Java-Stream-API-Javatechie.md) — filter, sort, map vs flatMap, distinct, groupingBy (counting, averaging, minBy), max, skip
 
+**Java Weekend Q&A — Javatechie:** [Java-Weekend-QA-Javatechie](spring-boot/Java-Weekend-QA-Javatechie.md) — Part 2: why `Comparable` isn't a functional interface
+
 ## Note layout
 
 Every summary uses this structure:
