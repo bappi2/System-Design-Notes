@@ -50,9 +50,8 @@ so they're fast to skim before an interview.
 | [6](spring-boot/Spring-Boot-QA-Javatechie.md#part-6) | Spring Data JPA, multiple datasources, custom queries, entity relationships, joins, pagination & sorting |
 | [7](spring-boot/Spring-Boot-QA-Javatechie.md#part-7) | Auditing, transaction management, isolation & propagation, distributed transactions |
 
-**Java Stream API Coding Questions — Javatechie:** [Java-Stream-API-Javatechie](spring-boot/Java-Stream-API-Javatechie.md) — filter, sort, map vs flatMap, distinct, groupingBy (counting, averaging, minBy), max, skip
+**Java Interview Q&A — Javatechie:** [Java-Stream-API-Javatechie](spring-boot/Java-Stream-API-Javatechie.md) — Stream API coding questions; Weekend Q&A Part 2: why `Comparable` isn't a functional interface
 
-**Java Weekend Q&A — Javatechie:** [Java-Weekend-QA-Javatechie](spring-boot/Java-Weekend-QA-Javatechie.md) — Part 2: why `Comparable` isn't a functional interface
 
 ## Note layout
 
