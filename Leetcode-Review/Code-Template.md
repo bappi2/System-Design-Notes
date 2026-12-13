@@ -1,12 +1,35 @@
+# Code Templates
+
+## Pattern summary
+
+One-page skeletons for every pattern, to skim before an interview. Each pattern also has its own file with solved problems:
+
+| Pattern | File |
+|---|---|
+| Array & HashMap, prefix sum | `01 - Array-HashMap-Template.md` |
+| Two pointers | `02 - Two-Pointers-Template.md` |
+| Sliding window, monotonic deque | `03 - Sliding-WIndow-Template.md` |
+| Stack, monotonic stack | `04 - Stack-Template.md` |
+| Binary search | `05 - BinarySearch-Template.md` |
+| Linked list: fast/slow, reverse | `06 - LinkList-Template.md` |
+| Tree: DFS, BFS | `07 - Tree-Template.md` |
+| Heap / top K | `08 - Heap-PriorityQueue-Template.md` |
+| Graph: DFS, BFS, grid | `11 - Graph-Template.md` |
+| Greedy | `13 - Greedy-Template.md` |
+| Intervals | `14 - Intervals-Template.md` |
+
+**How to pick a pattern in the first 2 minutes:** sorted input → two pointers or binary search; contiguous subarray → sliding window or prefix sum; "seen before"/counts → HashMap; nested/most recent → stack; top K → heap; tree/graph → DFS or BFS; "all combinations" → backtracking; "min/max ways with overlapping subproblems" → DP.
+
+---
 
 ### Iterate through array
-```agsl
+```java
 for (int i = 0; i < array.length; i++) {
     // Process array[i]
 }
 ```
 ### End Condition Binary Search
-```agsl
+```java
     // template 1
     public int search(int[] nums, int target) {
          if (nums == null || nums.length == 0)  return -1;
@@ -53,7 +76,7 @@ for (int i = 0; i < array.length; i++) {
 ```
 
 ## Two-pointer technique (useful for sorted arrays, sometimes not sorted, linked lists, etc.)
-```agsl
+```java
 public int fn(int[] arr) {
     int left = 0;
     int right = arr.length - 1;
@@ -74,7 +97,7 @@ public int fn(int[] arr) {
 
 ## Two pointers: two inputs, exhaust BOTH
 
-```agsl
+```java
 public int fn(int[] arr1, int[] arr2) {
     int i = 0; int j = 0; int result = 0;
     
@@ -100,7 +123,7 @@ public int fn(int[] arr1, int[] arr2) {
 }
 ```
 ### Using a HashSet for quick lookup:
-```agsl
+```java
 HashSet<Integer> set = new HashSet<>();
 for (int num : arr) {
     if (set.contains(num)) {
@@ -112,7 +135,7 @@ for (int num : arr) {
 ```
 
 ### Using a HashMap for counting frequencies:
-```agsl
+```java
 HashMap<Integer, Integer> map = new HashMap<>();
 for (int num : arr) {
     map.put(num, map.getOrDefault(num, 0) + 1);
@@ -120,7 +143,7 @@ for (int num : arr) {
 ```
 
 ### Using recursion for backtracking problems:
-```agsl
+```java
 public void backtrack(int[] arr, int start, List<Integer> current, List<List<Integer>> result) {
     result.add(new ArrayList<>(current));
     for (int i = start; i < arr.length; i++) {
@@ -132,7 +155,7 @@ public void backtrack(int[] arr, int start, List<Integer> current, List<List<Int
 ```
 
 ### Depth-First Search (DFS) on a graph represented as a matrix:
-```agsl
+```java
 public void dfs(int[][] matrix, int row, int col, boolean[][] visited) {
     if (row < 0 || row >= matrix.length || col < 0 || col >= matrix[0].length || visited[row][col]) {
         return;
@@ -146,7 +169,7 @@ public void dfs(int[][] matrix, int row, int col, boolean[][] visited) {
 ```
 
 ### Using Dynamic Programming for optimization problems:
-```agsl
+```java
 public int dp(int[] arr) {
     int[] dp = new int[arr.length + 1];
     // initial condition, e.g., dp[0] = 0;
@@ -163,7 +186,7 @@ public int dp(int[] arr) {
 * Fixed Window: Check PermutationSubstring, Maximum Average Subarray I
 * Variable Window: Check LongestSubstringWithoutRepeatingCharacters
   Window elements always satisfy the core business logic. As long as that is not satisfied, move the window.
-```agsl
+```java
    public double findMaxAverage(int[] nums, int k) {
         int sum = 0; 
         for (int i = 0; i < k; i++) {
@@ -181,7 +204,7 @@ public int dp(int[] arr) {
 * Fixed Window: Check PermutationSubstring
 * Variable Window: Check LongestSubstringWithoutRepeatingCharacters
   Window elements always satisfy the core business logic. As long as that is not satisfied, move the window.
-```agsl
+```java
 publid fn(int[] arr){
     
     int left = 0;
@@ -203,7 +226,7 @@ publid fn(int[] arr){
 ```
 ### Using a Deque for sliding window maximum/minimum:
 Monotonic queue!
-```agsl
+```java
 Deque<Integer> deque = new ArrayDeque<>();
 for (int i = 0; i < arr.length; i++) {
     while (!deque.isEmpty() && arr[i] > arr[deque.peekLast()]) {
@@ -220,7 +243,7 @@ for (int i = 0; i < arr.length; i++) {
 ```
 
 ## Build a prefix sum (sum of all elements until current. arr[arr.length-1] will have sum or all element)
-```agsl
+```java
 public int[] fn(int[] arr){
     int[] prefix = new int[arr.length];
     prefix[0] = arr[0];
@@ -232,7 +255,7 @@ public int[] fn(int[] arr){
 }
 ```
 ## Find number of subarrays that fit an exact criteria
-```agsl
+```java
 public int fn(int[] arr, int k) {
     Map<Integer, Integer> counts = new HashMap<>();
     counts.put(0, 1);
@@ -249,7 +272,7 @@ public int fn(int[] arr, int k) {
 ```
 ## How to skip duplicates in an array
 Examples: #15 (3Sum),Subsets with duplicates (backtracking)
-```agsl
+```java
     public List<List<Integer>> threeSum(int[] nums) {
         // logic...
         Arrays.sort(nums);
@@ -264,7 +287,7 @@ Examples: #15 (3Sum),Subsets with duplicates (backtracking)
     }
 ```
 ## Efficient string building
-```agsl
+```java
 public String fn(char[] arr) {
     StringBuilder sb = new StringBuilder();
     for (char c: arr) {
@@ -277,7 +300,7 @@ public String fn(char[] arr) {
 
 ## Linked list: fast and slow pointer  (,...Compute mid of linkedlist)
 
-```agsl
+```java
 public int fn(ListNode head) {
     ListNode slow = head, fast = head;
     int answer = 0;
@@ -292,7 +315,7 @@ public int fn(ListNode head) {
 ```
 
 ## Reversing LinkedList
-```agsl
+```java
 public ListNode fn(ListNode head) {
 
     ListNode prev = null, current = head;
@@ -307,7 +330,7 @@ public ListNode fn(ListNode head) {
 ```
 
 ## Monotonic Increasing Stack (same for Monotonic Queue)
-```agsl
+```java
 public int fn(int[] arr) {
     Stack<Integer> stack = new Stack<>();
     
@@ -326,7 +349,7 @@ public int fn(int[] arr) {
 }
 ```
 ## Binary tree: DFS (recursive)
-```agsl
+```java
 public int dfs(TreeNode root){
     if( root == null){
         return 0;
@@ -341,7 +364,7 @@ public int dfs(TreeNode root){
 ```
 
 ## Binary tree: DFS (recursive)
-```agsl
+```java
 public int dfs(TreeNode root) {
     Stack<TreeNode> stack = new Stack<>();
     stack.push(root);
@@ -365,7 +388,7 @@ public int dfs(TreeNode root) {
 ```
 
 ## Binary tree: BFS  (level by level)
-```agsl
+```java
 public int fn(TreeNode root) {
     Queue<TreeNode> queue = new LinkedList<>();
     queue.offer(root);
@@ -391,7 +414,7 @@ public int fn(TreeNode root) {
 ## Graph: DFS (recursive)  Assuming nodes are 0 to n-1. Input is Adjacency list. Jagged Array.
 ### ArrayIndex is node# and arr[node] are the neighbors of node.
 Always dfs is done only on visited nodes. If unvisited, visit it and then recurse.
-```agsl
+```java
 
 Set<Integer> visited = new HashSet<>();
 
@@ -416,7 +439,7 @@ public int dfs(int[][] graph, int node){
 ```
 
 ## DFS Graph Iterative
-```agsl
+```java
 public int fn(int[][] graph) {
     Set<Integer> visited = new HashSet<>();
     int answer = 0;
@@ -438,7 +461,7 @@ public int fn(int[][] graph) {
 ```
 
 ## Graph: BFS
-```agsl
+```java
 public int fn(int[][] graph) {
     Set<Integer> visited = new HashSet<>();
     int ans = 0;
@@ -460,7 +483,7 @@ public int fn(int[][] graph) {
 ```
 ## Graph: Grid representation. Validation
 ### Always FIRST validate the row and col first for edge cases in grid representation!
-```agsl
+```java
     private void dfs(char[][] grid, int row, int col){
         if(!(row >= 0 && col >= 0 && row < grid.length && col < grid[0].length)){
             return;
@@ -469,7 +492,7 @@ public int fn(int[][] graph) {
 ```
 
 ## Find top k elements with heap
-```agsl
+```java
 public int[] fn(int[] arr, int k) {
     PriorityQueue<Integer> pq = new PriorityQueue<>(CRITERIA);
     for(int num: arr){
@@ -486,7 +509,7 @@ public int[] fn(int[] arr, int k) {
 }
 ```
 ## 692. Top K Frequent Words
-```agsl
+```java
     public List<String> topKFrequent(String[] words, int k) {
         Map<String, Integer> freq = new HashMap<>(); 
         for (String word: words) {
@@ -511,7 +534,7 @@ public int[] fn(int[] arr, int k) {
         return result; 
     }
 ```
-```agsl
+```java
 public List<String> topKFrequent(String[] words, int k) {
     Map<String, Integer> freqMap = new HashMap<>();
     for (String word : words) {
@@ -551,7 +574,7 @@ class Node {
 ```
 
 ## Custom Comparator
-```agsl
+```java
     PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
     // Min Heap (default behavior)
     PriorityQueue<Integer> minHeap = new PriorityQueue<>();

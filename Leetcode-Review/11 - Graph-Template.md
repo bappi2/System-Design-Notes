@@ -1,5 +1,40 @@
+# Graph
+
+## Pattern summary
+
+**Signals:** grid of cells, islands, "connected", dependencies/prerequisites, shortest path in unweighted steps, cycle detection, word transformations.
+
+| Variant | Tool | Example |
+|---|---|---|
+| Connected components | DFS/BFS from each unvisited node, count starts | 200, 695, 323 |
+| Shortest path (unweighted) | BFS, level by level | 127, 542, 1971 |
+| Multi-source BFS | put all sources in the queue first | 994, 286 |
+| Topological sort | Kahn's algorithm (in-degree + queue) or DFS with 3 colors | 207, 210, 269 |
+| Union-Find | `find` with path compression, `union` by rank | 684, 261, 323 |
+| Weighted shortest path | Dijkstra (min-heap) or Bellman-Ford with k limit | 787 |
+| Clone / copy | HashMap old → new while traversing | 133 |
+
+```java
+// Build an adjacency list
+List<List<Integer>> graph = new ArrayList<>();
+for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+for (int[] e : edges) { graph.get(e[0]).add(e[1]); graph.get(e[1]).add(e[0]); }
+
+// Grid directions
+int[][] dirs = {{1,0},{-1,0},{0,1},{0,-1}};
+for (int[] d : dirs) {
+    int r = row + d[0], c = col + d[1];
+    if (r < 0 || c < 0 || r >= rows || c >= cols || grid[r][c] != '1') continue;
+    // visit (r, c)
+}
+```
+
+**Pitfalls:** mark visited when you **enqueue**, not when you dequeue, or nodes get added twice; validate grid bounds first; directed vs undirected edges; topological sort leftover nodes mean a cycle.
+
+---
+
 ### 1971. Find if Path Exists in Graph
-```agsl
+```java
 class Solution {
     public boolean validPath(int n, int[][] edges, int source, int destination) {
         // BFS QUEUE 
@@ -39,7 +74,7 @@ class Solution {
 ```
 
 ### 200. Number of Islands
-```agsl
+```java
 class Solution {
     int[][] dirs =  {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     public int numIslands(char[][] grid) {
@@ -72,7 +107,7 @@ class Solution {
 }
 ```
 ### 695. Max Area of Island
-```agsl
+```java
 class Solution {
     int[][] dirs =  {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     public int maxAreaOfIsland(int[][] grid) {
@@ -111,7 +146,7 @@ class Solution {
 ```
 ### 286. Walls and Gates
 ![Graph example](../src/images/grid.jpg)
-```agsl
+```java
 class Solution {
     int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; 
     public void wallsAndGates(int[][] rooms) {
@@ -160,7 +195,7 @@ class Solution {
 }
 ```
 ### 994. Rotting Oranges
-```agsl
+```java
 class Solution {
 
     int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; 
@@ -217,7 +252,7 @@ class Solution {
 ```
 ### 130. Surrounded Regions
 ![Graph example](../src/images/surroundregion.jpg)
-```agsl
+```java
 class Solution {
     public void solve(char[][] board) {
         int rows = board.length; 
@@ -258,7 +293,7 @@ class Solution {
 }
 ```
 ### 542. 01 Matrix
-```agsl
+```java
 class Solution {
     public int[][] updateMatrix(int[][] mat) {
         int rows = mat.length; 
@@ -306,7 +341,7 @@ class Node {
 }
 ```
 ### 733. Flood Fill
-```agsl
+```java
 class Solution {
     public int[][] floodFill(int[][] image, int sr, int sc, int color) {
         // there is no visited 
@@ -335,7 +370,7 @@ class Solution {
 ```
 ### 582. Kill Process
 ![Graph example](../images/582Kill-Process-img.png)
-```agsl
+```java
 class Solution {
     public List<Integer> killProcess(List<Integer> pid, List<Integer> ppid, int kill) {
         Map<Integer, List<Integer>> adjMap = new HashMap<>();
@@ -360,7 +395,7 @@ class Solution {
 }
 ```
 ### 133. Clone Graph
-```agsl
+```java
 class Solution {
     public Node cloneGraph(Node node) {
         if (node == null) {
@@ -391,7 +426,7 @@ class Solution {
 }
 ```
 ### 207. Course Schedule
-```agsl 
+```java 
     public boolean canFinish(int numCourses, int[][] prerequisites) {
         List<List<Integer>> adjList = new ArrayList<>(numCourses); 
         for (int i = 0; i < numCourses; i++) {
@@ -421,7 +456,7 @@ class Solution {
     }
 ```
 ### 210. Course Schedule II
-```agsl
+```java
     public int[] findOrder(int numCourses, int[][] prerequisites) {
         List<List<Integer>> adjList = new ArrayList<>(); 
         for (int i =0; i < numCourses; i++) {
@@ -459,7 +494,7 @@ class Solution {
     }
 ```
 ### 323. Number of Connected Components in an Undirected Graph
-```agsl
+```java
 Union Find
 class Solution {
     public int countComponents(int n, int[][] edges) {
@@ -514,11 +549,11 @@ class Solution {
 }
 }
 ```
-```agsl
+```java
 DFS
 ```
 ### 261. Graph Valid Tree
-```agsl
+```java
 Union Find
 class Solution {
     public boolean validTree(int n, int[][] edges) {
@@ -579,7 +614,7 @@ class Solution {
 ```
 
 ### 127. Word Ladder
-```agsl
+```java
 class Solution {
     public int ladderLength(String beginWord, String endWord, List<String> wordList) {
         Set<String> set = new HashSet<>();
@@ -622,7 +657,7 @@ class Solution {
 }
 ```
 ### 332. Reconstruct Itinerary
-```agsl
+```java
 class Solution {
 
     //Eulerian path (is a trail in a finite graph that visits every edge exactly once (allowing for revisiting vertices).)
@@ -659,11 +694,11 @@ class Solution {
 }
 ```
 ### 269. Alien Dictionary
-```agsl
+```java
 
 ```
 ### 787. Cheapest Flights Within K Stops
-```agsl
+```java
 class Solution {
     public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) {
         Map<Integer, List<int[]>> adj = new HashMap<>();
@@ -704,12 +739,12 @@ class Solution {
 }
 ```
 ### 785. Is Graph Bipartite?
-```agsl
+```java
 
 ```
 
 ### 841. Keys and Rooms
-```agsl
+```java
 class Solution {
     public boolean canVisitAllRooms(List<List<Integer>> rooms) {
         boolean[] seen = new boolean[rooms.size()];
@@ -736,15 +771,15 @@ class Solution {
 ```
 
 ### 277. Find the Celebrity
-```agsl
+```java
 
 ```
 ### 329. Longest Increasing Path in a Matrix
-```agsl
+```java
 
 ```
 ### 631. Design Excel Sum Formula
-```agsl
+```java
 
 ```
 ### 1219. Path with Maximum Gold
@@ -755,7 +790,7 @@ From your position, you can walk one step to the left, right, up, or down.
 You can't visit the same cell more than once.
 Never visit a cell with 0 gold.
 You can start and stop collecting gold from any position in the grid that has some gold.
-```agsl
+```java
 class Solution {
     int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 

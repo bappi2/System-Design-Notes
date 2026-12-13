@@ -1,5 +1,35 @@
+# Array & HashMap
+
+## Pattern summary
+
+**Signals:** "count", "frequency", "duplicate", "seen before", "group by", "pair that sums to", "anagram", O(n) wanted on unsorted input.
+
+| Need | Tool | Example |
+|---|---|---|
+| Count frequencies | `HashMap<K,Integer>` or `int[26]` for lowercase letters | 242, 347, 387 |
+| "Have I seen X?" | `HashSet` (`add()` returns `false` on a duplicate) | 217, 128 |
+| Complement lookup | `map.containsKey(target - x)`, check **before** put | 1 Two Sum |
+| Group by a key | `map.computeIfAbsent(key, k -> new ArrayList<>()).add(x)` | 49 |
+| Running sum | prefix sum + map of prefix counts | 560 |
+| Left/right products | two passes (prefix, then suffix) | 238 |
+| Top K | min-heap of size k, or bucket sort for O(n) | 347 |
+
+```java
+// Frequency count
+Map<Integer, Integer> freq = new HashMap<>();
+for (int x : nums) freq.merge(x, 1, Integer::sum);
+
+// Group by key
+Map<String, List<String>> groups = new HashMap<>();
+for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).add(s);
+```
+
+**Pitfalls:** `Integer == Integer` above 127 compares references (use `.equals`); sorting mutates the input; `int[26]` only works when the input is limited to lowercase letters.
+
+---
+
 ### 217. Contains Duplicate
-```agsl
+```java
     public boolean containsDuplicate(int[] nums) {
         for (int i =0; i < nums.length - 1; i++) {
             for (int j = i + 1; j < nums.length; j++) {
@@ -10,6 +40,7 @@
         }
         return false; 
     }
+    // Note: sorting modifies the input array. Ask the interviewer if that's allowed.
     public boolean containsDuplicate(int[] nums) {
         Arrays.sort(nums); 
         for (int i = 1; i < nums.length; i++) {
@@ -32,7 +63,7 @@
 ```
 
 ### 242. Valid Anagram
-```agsl
+```java
     public boolean isAnagram(String s, String t) {
         if (s.length() != t.length()) {
             return false;
@@ -44,7 +75,7 @@
         Arrays.sort(tArray); 
         return Arrays.equals(sArray, tArray);
     }
-        public boolean isAnagram(String s, String t) {
+    public boolean isAnagram(String s, String t) {
         if (s.length() != t.length()) 
             return false;
         int[] freq = new int[26];
@@ -80,7 +111,7 @@
     
 ```
 ### 1. Two Sums
-```agsl
+```java
     public int[] twoSum(int[] nums, int target) {
         for (int i = 0; i < nums.length; i++) {
             for (int j = i + 1; j < nums.length; j++) {
@@ -104,33 +135,33 @@
     }
 ```
 ### 49. Group Anagrams
-```agsl
+```java
     public List<List<String>> groupAnagrams(String[] strs) {
         Map<String, List<String>> map = new HashMap<>(); 
         for (String str : strs) {
-            String key = FindKey(str); 
+            String key = findKey(str); 
             map.putIfAbsent(key, new ArrayList<>()); 
             map.get(key).add(str);      
         }
         return new ArrayList<>(map.values()); 
 
     }
-    String FindKey(String str) {
+    String findKey(String str) {
         char[] sArray = str.toCharArray(); 
         Arrays.sort(sArray);
         return new String(sArray);
     }
-    String FindKey2(String str) {
+    // Alternative key: letter counts, O(k) instead of O(k log k)
+    String findKey2(String str) {
         int[] freq = new int[26]; 
         for (int i =0; i < str.length(); i++) {
             freq[str.charAt(i) - 'a']++; 
         }
-        ;
         return Arrays.toString(freq);
     }
 ```
 ### 347. Top K Frequent Elements
-```agsl
+```java
     public int[] topKFrequent(int[] nums, int k) {
         Map<Integer, Integer> freq = new HashMap<>(); 
         for (int i =0; i < nums.length; i++) {
@@ -149,9 +180,33 @@
         }
         return result;
     }
+
+    // O(n) follow-up: bucket sort by frequency (index = how many times it appears)
+    public int[] topKFrequentBucket(int[] nums, int k) {
+        Map<Integer, Integer> freq = new HashMap<>();
+        for (int x : nums) freq.merge(x, 1, Integer::sum);
+
+        List<Integer>[] buckets = new List[nums.length + 1];
+        for (Map.Entry<Integer, Integer> e : freq.entrySet()) {
+            int f = e.getValue();
+            if (buckets[f] == null) buckets[f] = new ArrayList<>();
+            buckets[f].add(e.getKey());
+        }
+
+        int[] result = new int[k];
+        int idx = 0;
+        for (int f = buckets.length - 1; f >= 0 && idx < k; f--) {
+            if (buckets[f] == null) continue;
+            for (int x : buckets[f]) {
+                if (idx == k) break;
+                result[idx++] = x;
+            }
+        }
+        return result;
+    }
 ```
 ### 271. Encode and Decode Strings
-```agsl
+```java
     // Encodes a list of strings to a single string.
     public String encode(List<String> strs) {
         StringBuilder sb = new StringBuilder(); 
@@ -182,7 +237,7 @@
     }
 ```
 ### 238. Product of Array Except Self
-```agsl
+```java
 public int[] productExceptSelf(int[] nums) {
         int[] result = new int[nums.length]; 
 
@@ -216,7 +271,7 @@ public int[] productExceptSelf(int[] nums) {
     }
 ```
 ### 128. Longest Consecutive Sequence
-```agsl
+```java
     public int longestConsecutive(int[] nums) {
         if (nums == null || nums.length == 0) {
             return 0;
@@ -238,9 +293,24 @@ public int[] productExceptSelf(int[] nums) {
         }
         return max; 
     }
+
+    // O(n), which the problem asks for: only start counting at the beginning of a run
+    public int longestConsecutiveSet(int[] nums) {
+        Set<Integer> set = new HashSet<>();
+        for (int n : nums) set.add(n);
+        int max = 0;
+        for (int n : set) {
+            if (!set.contains(n - 1)) {
+                int len = 1;
+                while (set.contains(n + len)) len++;
+                max = Math.max(max, len);
+            }
+        }
+        return max;
+    }
 ```
 ### 6. Zigzag Conversion
-```agsl
+```java
     public String convert(String s, int numRows) {
         if (numRows == 1 || numRows >= s.length()) {
             return s;
@@ -269,7 +339,7 @@ public int[] productExceptSelf(int[] nums) {
 ### 281. Zigzag Iterator
 Input: v1 = [1,2], v2 = [3,4,5,6]
 Output: [1,3,2,4,5,6]
-```agsl
+```java
 public class ZigzagIterator {
     Queue<Integer> queue; 
 
@@ -303,14 +373,14 @@ public class ZigzagIterator {
 }
 ```
 ### 1768. Merge Strings Alternately
-```agsl
+```java
    public String mergeAlternately(String word1, String word2) {
         StringBuilder sb = new StringBuilder(); 
         int len1 = 0; 
         int len2 = 0; 
         while (len1 < word1.length() || len2 < word2.length()) {
-            sb.append(len1 < word1.length() ? word1.charAt(len1++) : "");
-            sb.append(len2 < word2.length() ? word2.charAt(len2++) : "");
+            if (len1 < word1.length()) sb.append(word1.charAt(len1++));
+            if (len2 < word2.length()) sb.append(word2.charAt(len2++));
 
         }
         return sb.toString();
@@ -318,7 +388,7 @@ public class ZigzagIterator {
     }
 ```
 ### 3. Longest Substring Without Repeating Characters
-```agsl
+```java
     public int lengthOfLongestSubstring(String s) {
         int max = 0; 
         int left = 0; 
@@ -338,7 +408,7 @@ public class ZigzagIterator {
     }
 ```
 ### 8. String to Integer (atoi)
-```agsl
+```java
     public int myAtoi(String s) {
         if (s == null) 
             return 0; 
@@ -371,7 +441,7 @@ public class ZigzagIterator {
     }
 ```
 ### 36. Valid Sudoku
-```agsl
+```java
     public boolean isValidSudoku(char[][] board) {
         Set<String> seen = new HashSet<>(); 
 
@@ -384,8 +454,6 @@ public class ZigzagIterator {
                     int num = board[i][j] - '0'; 
                     if (!seen.add(i + " row " + num) || !seen.add(j + " col " + num) || 
                     !seen.add((i / 3) * 3 + j / 3 + " box " + num)) {
-                        System.out.println(i + " " + j+ " num: " + num);
-                        System.out.println(seen.toString());
                         return false;
                     }
                 }
@@ -394,4 +462,65 @@ public class ZigzagIterator {
         return true;
     }
 
+```
+
+### 387. First Unique Character in a String
+```java
+    public int firstUniqChar(String s) {
+        Map<Character, Integer> seen = new HashMap<>();
+        for (char c : s.toCharArray()) {
+            seen.put(c, seen.getOrDefault(c, 0) + 1);
+        }
+        for (int i = 0; i < s.length(); i++) {
+            if (seen.get(s.charAt(i)) == 1)
+                return i;
+        }
+        return -1;
+    }
+    // Lowercase letters only: int[26] avoids boxing and hashing
+    public int firstUniqChar(String s) {
+        int[] count = new int[26];
+        for (char c : s.toCharArray()) count[c - 'a']++;
+        for (int i = 0; i < s.length(); i++) {
+            if (count[s.charAt(i) - 'a'] == 1) return i;
+        }
+        return -1;
+    }
+```
+### 443. String Compression
+In-place on the char array: write pointer + read pointer. Returns the new length.
+```java
+    public int compress(char[] chars) {
+        int write = 0, read = 0;
+        while (read < chars.length) {
+            char c = chars[read];
+            int count = 0;
+            while (read < chars.length && chars[read] == c) {
+                read++;
+                count++;
+            }
+            chars[write++] = c;
+            if (count > 1) {
+                for (char d : String.valueOf(count).toCharArray()) {
+                    chars[write++] = d;   // counts like 12 take two chars
+                }
+            }
+        }
+        return write;
+    }
+```
+### 560. Subarray Sum Equals K
+Prefix sum + HashMap: if `sum - k` was seen as an earlier prefix, the subarray between them sums to k.
+```java
+    public int subarraySum(int[] nums, int k) {
+        Map<Integer, Integer> prefixCount = new HashMap<>();
+        prefixCount.put(0, 1);                 // empty prefix
+        int sum = 0, result = 0;
+        for (int x : nums) {
+            sum += x;
+            result += prefixCount.getOrDefault(sum - k, 0);
+            prefixCount.merge(sum, 1, Integer::sum);
+        }
+        return result;
+    }
 ```

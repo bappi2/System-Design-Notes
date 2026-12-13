@@ -1,5 +1,51 @@
+# Binary Tree
+
+## Pattern summary
+
+**Signals:** tree, depth/height, path sum, level by level, BST property, lowest common ancestor, serialize.
+
+| Variant | Tool | Example |
+|---|---|---|
+| Depth-first (recursive) | return a value from children, combine at the node | 104, 543, 110, 100 |
+| Pass state down | extra parameter (bounds, running sum, max so far) | 98, 112, 1448 |
+| Level by level | BFS with a queue, loop `size` times per level | 102, 199, 429 |
+| BST property | left < node < right, inorder is sorted | 98, 230, 235 |
+| Build from traversals | preorder gives the root, inorder splits left/right | 105 |
+| Global answer | update a field while returning a different value | 543, 124 |
+
+```java
+int dfs(TreeNode node) {                       // post-order: children first
+    if (node == null) return 0;
+    int left = dfs(node.left);
+    int right = dfs(node.right);
+    return 1 + Math.max(left, right);
+}
+
+List<List<Integer>> bfs(TreeNode root) {
+    List<List<Integer>> levels = new ArrayList<>();
+    Queue<TreeNode> q = new LinkedList<>();
+    if (root != null) q.offer(root);
+    while (!q.isEmpty()) {
+        int size = q.size();
+        List<Integer> level = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            TreeNode n = q.poll();
+            level.add(n.val);
+            if (n.left != null) q.offer(n.left);
+            if (n.right != null) q.offer(n.right);
+        }
+        levels.add(level);
+    }
+    return levels;
+}
+```
+
+**Pitfalls:** validate a BST with min/max bounds (use `long` or `Integer` nulls), not just parent vs child; capture `q.size()` before the inner loop; recursion depth can reach n on a skewed tree.
+
+---
+
 ### Binary Tree Preorder Traversal Iterative
-```agsl
+```java
     public List<Integer> preorderTraversal(TreeNode root) {
         List<Integer> result = new ArrayList<>(); 
         if (root == null) return result; 
@@ -16,7 +62,7 @@
     }
 ```
 ### Binary Tree Preorder Traversal Recursive
-```agsl
+```java
     public List<Integer> preorderTraversal(TreeNode root) {
         List<Integer> result = new ArrayList<>(); 
         preOrderDFS(root, result); 
@@ -32,7 +78,7 @@
 ```
 
 ### Binary Tree Inorder Traversal Recursive
-```agsl
+```java
     public List<Integer> inorderTraversal(TreeNode root) {
         List<Integer> result = new ArrayList<>(); 
         inOrderDFS(root, result); 
@@ -50,7 +96,7 @@
 ```
 
 ### Binary Tree Inorder Traversal Iterative
-```agsl
+```java
     public List<Integer> inorderTraversal(TreeNode root) {
         List<Integer> result = new ArrayList<>(); 
         if (root == null) return result; 
@@ -72,7 +118,7 @@
     }
 ```
 ### Binary Tree PostOrder Traversal Recursive
-```agsl
+```java
     public List<Integer> postorderTraversal(TreeNode root) {
         List<Integer> result = new ArrayList<>(); 
         postOrderDFS(root, result); 
@@ -88,7 +134,7 @@
     }
 ```
 ### Binary Tree PostOrder Traversal Iterative
-```agsl
+```java
     public List<Integer> postorderTraversal(TreeNode root) {
         List<Integer> result = new ArrayList<>(); 
         if (root == null) return result; 
@@ -110,7 +156,7 @@
         return result; 
     }
 ```
-```agsl
+```java
     public List<Integer> postorderTraversal(TreeNode root) {
         List<Integer> result = new LinkedList<>(); 
         if (root == null) return result; 
@@ -128,7 +174,7 @@
     }
 ```
 ### N-ary Tree Postorder Traversal
-```agsl
+```java
     public List<Integer> postorder(Node root) {
         List<Integer> result = new ArrayList<>(); 
         dfs(root, result);
@@ -142,7 +188,7 @@
         result.add(root.val); 
     }
 ```
-```agsl
+```java
     public List<Integer> postorder(Node root) {
         List<Integer> result = new LinkedList<>(); 
         if (root == null) return result; 
@@ -160,7 +206,7 @@
     }
 ```
 ### 429. N-ary Tree Level Order Traversal
-```agsl
+```java
     public List<List<Integer>> levelOrder(Node root) {
         List<List<Integer>> result = new ArrayList<>(); 
         if (root == null) return result; 
@@ -183,7 +229,7 @@
     }
 ```
 ### 98. Validate Binary Search Tree
-```agsl
+```java
      public boolean isValidBST(TreeNode root) {
         if (root == null) return true; 
         return isValidBST(root, Long.MIN_VALUE, Long.MAX_VALUE);
@@ -197,7 +243,7 @@
     }
 ```
 ### 226. Invert Binary Tree
-```agsl
+```java
     public TreeNode invertTree(TreeNode root) {
         if (root == null) return null; 
         else {
@@ -211,14 +257,14 @@
     }
 ```
 ### 104. Maximum Depth of Binary Tree
-```agsl
+```java
   public int maxDepth(TreeNode root) {
       if (root == null) return 0; 
       else return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
     }
 ```
 ### 543. Diameter of Binary Tree
-```agsl
+```java
     public int diameterOfBinaryTree(TreeNode root) {
         if (root == null) return 0;
         int [] max = new int[1]; 
@@ -243,7 +289,7 @@
     }
 ```
 ### 235. Lowest Common Ancestor of a Binary Search Tree
-```agsl
+```java
     public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {
         if (Math.max(p.val, q.val) < root.val) return lowestCommonAncestor(root.left, p, q);
         else if (Math.min(p.val, q.val) > root.val) return lowestCommonAncestor(root.right, p, q);
@@ -251,7 +297,7 @@
     }
 ```
 ### 112. Path Sum
-```agsl 
+```java 
     public boolean hasPathSum(TreeNode root, int targetSum) {
         if (root == null) return false; 
         else if (root.val == targetSum && root.left == null && root.right == null) return true; 
@@ -259,7 +305,7 @@
     }
 ```
 ### 113. Path Sum II
-```agsl 
+```java 
     public List<List<Integer>> pathSum(TreeNode root, int targetSum) {
         List<List<Integer>> result= new ArrayList<>(); 
         List<Integer> path = new ArrayList<>(); 

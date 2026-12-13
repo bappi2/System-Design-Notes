@@ -1,3 +1,20 @@
+# Binary Search
+
+## Pattern summary
+
+**Signals:** sorted input, "find first/last", "minimum value that works", rotated array, O(log n) required, search on the answer space (speed, capacity, days).
+
+| Variant | Loop | Returns | Example |
+|---|---|---|---|
+| Exact match, closed `[lo, hi]` | `while (lo <= hi)` | index or -1 | 704, 74 |
+| Lower bound, half-open `[lo, hi)` | `while (lo < hi)`, `hi = mid` | first index ≥ target | 35, 34 |
+| Search on the answer | lo/hi = answer range, test `feasible(mid)` | smallest feasible value | 875, 1011 |
+| Rotated array | find which half is sorted, then decide | index | 33, 153 |
+
+**Pitfalls:** use `mid = lo + (hi - lo) / 2` to avoid overflow; match the loop condition to the interval (closed vs half-open) or you loop forever; for "search on the answer", make sure `feasible` is monotonic.
+
+---
+
 Two super-common interval conventions:
 
 Closed interval [lo, hi] (both ends included)
@@ -6,7 +23,7 @@ Half-open [lo, hi) (lo included, hi excluded)
 0) exact index of target (closed interval)
 
 Use when you want “find target, else -1”.
-```agsl
+```java
 int binarySearch(int[] a, int target) {
     int lo = 0, hi = a.length - 1;
     while (lo <= hi) {
@@ -21,7 +38,7 @@ int binarySearch(int[] a, int target) {
 1) lower_bound = first index >= target (half-open)
 
 This is the “search insert position” pattern. Works great with duplicates.
-```agsl
+```java
 int lowerBound(int[] a, int target) {
     int lo = 0, hi = a.length;           // [lo, hi)
     while (lo < hi) {
@@ -33,7 +50,7 @@ int lowerBound(int[] a, int target) {
 }
 ```
 ### 704. Binary Search
-```agsl
+```java
     public int minEatingSpeed(int[] piles, int h) {
         int lo = 1; 
         int hi = piles[0]; 
@@ -61,7 +78,7 @@ int lowerBound(int[] a, int target) {
     }
 ```
 ### 74. Search a 2D Matrix
-```agsl
+```java
     public boolean searchMatrix(int[][] matrix, int target) {
         int rows = matrix.length; 
         int cols = matrix[0].length; 
@@ -85,7 +102,7 @@ int lowerBound(int[] a, int target) {
     }
 ```
 ### 875. Koko Eating Bananas
-```agsl
+```java
 class Solution {
     public int minEatingSpeed(int[] piles, int h) {
         int lo = 1; 
@@ -115,7 +132,7 @@ class Solution {
 }
 ```
 ### 153. Find Minimum in Rotated Sorted Array
-```agsl
+```java
     public int findMin(int[] nums) {
         int lo = 0; 
         int hi = nums.length -1; 
@@ -138,7 +155,7 @@ class Solution {
     }
 ```
 ### 33. Search in Rotated Sorted Array
-```agsl
+```java
     public int search(int[] nums, int target) {
         int lo = 0; 
         int hi = nums.length - 1; 
@@ -171,7 +188,7 @@ class Solution {
 ```
 
 ### 981. Time Based Key-Value Store
-```agsl
+```java
 class TimeMap {
     Map<String, TreeMap<Integer, String>> map; 
     public TimeMap() {
@@ -199,7 +216,7 @@ class TimeMap {
 
 ```
 ### 34. Find First and Last Position of Element in Sorted Array
-```agsl
+```java
     public int[] searchRange(int[] nums, int target) {
         int left = searchRangeHelper(nums, target, true); 
         int right = searchRangeHelper(nums, target, false); 
@@ -240,7 +257,7 @@ class TimeMap {
     }
 ```
 ### 50. Pow(x, n)
-```agsl
+```java
     public double myPow(double x, int n) {
         if (n == 0) {
             return 1.0; 
@@ -259,7 +276,7 @@ class TimeMap {
     }
 ```
 ### 35 Search Insert Position
-```agsl
+```java
     public int searchInsert(int[] nums, int target) {
         int lo = 0; 
         int hi = nums.length; 
@@ -278,7 +295,7 @@ class TimeMap {
     }
 ```
 ### 278. First Bad Version
-```agsl
+```java
     public int firstBadVersion(int n) {
         int lo = 1; 
         int hi = n; 
@@ -296,7 +313,7 @@ class TimeMap {
     }
 ```
 ### 4. Median of Two Sorted Arrays
-```agsl
+```java
     public double findMedianSortedArrays(int[] nums1, int[] nums2) {
         int len = nums1.length + nums2.length;
         int [] merged = new int[len];
@@ -313,7 +330,7 @@ class TimeMap {
 ```
 
 ### Capacity To Ship Packages Within D Days (medium)
-```agsl
+```java
 class Solution {
     public int shipWithinDays(int[] weights, int days) {
         int low = 0;
