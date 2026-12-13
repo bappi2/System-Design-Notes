@@ -82,3 +82,119 @@ for (int i = 0; i < n; i++) {                       // next greater element
 
     }
 ```
+
+### 225. Implement Stack using Queues
+Rotate on every push so the newest element is always at the front of the queue.
+Push O(n), pop/top/empty O(1).
+```java
+class MyStack {
+    private final Queue<Integer> q = new LinkedList<>();
+
+    public void push(int x) {
+        q.offer(x);
+        for (int i = 0; i < q.size() - 1; i++) {   // move the older elements behind x
+            q.offer(q.poll());
+        }
+    }
+
+    public int pop()       { return q.poll(); }
+    public int top()       { return q.peek(); }
+    public boolean empty() { return q.isEmpty(); }
+}
+
+// Two-queue version: push into the empty q2, pour q1 in behind it, then swap
+class MyStackTwoQueues {
+    private Queue<Integer> q1 = new LinkedList<>();
+    private Queue<Integer> q2 = new LinkedList<>();
+
+    public void push(int x) {
+        q2.offer(x);
+        while (!q1.isEmpty()) q2.offer(q1.poll());
+        Queue<Integer> tmp = q1; q1 = q2; q2 = tmp;
+    }
+
+    public int pop()       { return q1.poll(); }
+    public int top()       { return q1.peek(); }
+    public boolean empty() { return q1.isEmpty(); }
+}
+```
+
+### 232. Implement Queue using Stacks
+Push onto `in`. Pop from `out`; only when `out` is empty, pour all of `in` into it (this reverses the order).
+Amortized O(1): each element moves from `in` to `out` once.
+```java
+class MyQueue {
+    private final Deque<Integer> in = new ArrayDeque<>();
+    private final Deque<Integer> out = new ArrayDeque<>();
+
+    public void push(int x) { in.push(x); }
+
+    public int pop() {
+        peek();
+        return out.pop();
+    }
+
+    public int peek() {
+        if (out.isEmpty()) {
+            while (!in.isEmpty()) out.push(in.pop());
+        }
+        return out.peek();
+    }
+
+    public boolean empty() { return in.isEmpty() && out.isEmpty(); }
+}
+```
+
+### 155. Min Stack
+Store the current minimum with every value, so `getMin()` is O(1) even after pops.
+```java
+class MinStack {
+    private final Deque<int[]> stack = new ArrayDeque<>();   // {value, minSoFar}
+
+    public void push(int val) {
+        int min = stack.isEmpty() ? val : Math.min(val, stack.peek()[1]);
+        stack.push(new int[]{val, min});
+    }
+
+    public void pop()    { stack.pop(); }
+    public int top()     { return stack.peek()[0]; }
+    public int getMin()  { return stack.peek()[1]; }
+}
+```
+
+### 150. Evaluate Reverse Polish Notation
+Push numbers. On an operator, pop two: the **first pop is the right operand**.
+```java
+    public int evalRPN(String[] tokens) {
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (String t : tokens) {
+            switch (t) {
+                case "+" -> stack.push(stack.pop() + stack.pop());
+                case "*" -> stack.push(stack.pop() * stack.pop());
+                case "-" -> { int b = stack.pop(), a = stack.pop(); stack.push(a - b); }
+                case "/" -> { int b = stack.pop(), a = stack.pop(); stack.push(a / b); }   // truncates toward zero
+                default  -> stack.push(Integer.parseInt(t));
+            }
+        }
+        return stack.pop();
+    }
+```
+
+### 739. Daily Temperatures
+Monotonic decreasing stack of **indices**. When a warmer day arrives, it is the answer for every colder day still on the stack.
+O(n): each index is pushed and popped once.
+```java
+    public int[] dailyTemperatures(int[] temperatures) {
+        int n = temperatures.length;
+        int[] answer = new int[n];
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            while (!stack.isEmpty() && temperatures[i] > temperatures[stack.peek()]) {
+                int j = stack.pop();
+                answer[j] = i - j;
+            }
+            stack.push(i);
+        }
+        return answer;   // days with no warmer day stay 0
+    }
+```
