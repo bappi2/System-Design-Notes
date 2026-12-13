@@ -179,6 +179,16 @@ Push numbers. On an operator, pop two: the **first pop is the right operand**.
         return stack.pop();
     }
 ```
+**Caution for interviews:** the arrow syntax (`case "+" ->`) needs Java 14+. If a coding platform runs Java 8 or 11, it won't compile. LeetCode uses a recent Java, but some company assessment platforms don't. The classic version works on any Java version (don't forget each `break`):
+```java
+switch (t) {
+    case "+": stack.push(stack.pop() + stack.pop()); break;
+    case "*": stack.push(stack.pop() * stack.pop()); break;
+    case "-": { int b = stack.pop(), a = stack.pop(); stack.push(a - b); break; }
+    case "/": { int b = stack.pop(), a = stack.pop(); stack.push(a / b); break; }
+    default:  stack.push(Integer.parseInt(t));
+}
+```
 
 ### 739. Daily Temperatures
 Monotonic decreasing stack of **indices**. When a warmer day arrives, it is the answer for every colder day still on the stack.
