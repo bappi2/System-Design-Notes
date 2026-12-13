@@ -15,7 +15,7 @@
 ```java
 Deque<Integer> stack = new ArrayDeque<>();          // prefer ArrayDeque over Stack
 int[] answer = new int[n];
-for (int i = 0; i < n; i++) {                       // next greater element
+for (int i = 0; i < n; i++) {                       // monotonic DECREASING stack → next greater element
     while (!stack.isEmpty() && nums[i] > nums[stack.peek()]) {
         int j = stack.pop();
         answer[j] = i - j;                          // distance to next greater (739)
