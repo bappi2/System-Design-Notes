@@ -29,6 +29,20 @@ for (int i = 0; i < n; i++) {                       // monotonic DECREASING stac
 ---
 
 ### 636. Exclusive Time of Functions
+**Key idea:** a timestamp is a **unit of time**, not a point. `start:t` begins at the *start* of unit t; `end:t` finishes at the *end* of unit t (unit t is included).
+`prev` = the first time unit not yet credited to anyone.
+- On `start:t`: the running function (stack top) owns units `prev .. t-1` → `t - prev` units. Then `prev = t`.
+- On `end:t`: the ending function owns units `prev .. t` **inclusive** → `t - prev + 1` units. Unit t is now used, so the next free unit is `prev = t + 1`.
+
+Trace: `n=2, ["0:start:0","1:start:2","1:end:5","0:end:6"]` → `[3, 4]`
+
+| Log | Action | Credit | prev after |
+|---|---|---|---|
+| 0:start:0 | stack empty, push 0 | — | 0 |
+| 1:start:2 | fn 0 ran units 0–1 | result[0] += 2 − 0 = **2** | 2 |
+| 1:end:5 | fn 1 ran units 2–5 (inclusive) | result[1] += 5 − 2 + 1 = **4** | 6 |
+| 0:end:6 | fn 0 ran unit 6 | result[0] += 6 − 6 + 1 = **1** → 3 | 7 |
+
 ```java
     public int[] exclusiveTime(int n, List<String> logs) {
         int[] result = new int[n]; 
@@ -43,14 +57,14 @@ for (int i = 0; i < n; i++) {                       // monotonic DECREASING stac
 
             if (type.equals("start")) {
                 if (!stack.isEmpty()) {
-                    result[stack.peek()] += t - prev;
+                    result[stack.peek()] += t - prev;      // paused fn ran units prev..t-1
                 }
                 stack.push(id);
                 prev = t;
             }
             else {
-                result[stack.pop()] += t - prev + 1;
-                prev = t + 1;
+                result[stack.pop()] += t - prev + 1;   // ending fn ran units prev..t (end is inclusive)
+                prev = t + 1;                          // unit t is used; next free unit is t+1
             }
         }
        
