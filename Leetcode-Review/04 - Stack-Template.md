@@ -189,6 +189,15 @@ switch (t) {
     default:  stack.push(Integer.parseInt(t));
 }
 ```
+**Note: division by zero.** LeetCode 150 guarantees no division by zero, so the solutions above skip the check. In Java, `int / 0` throws `ArithmeticException` (only `double` gives Infinity). In an interview, say "the problem guarantees it, but in production I'd guard it":
+```java
+case "/": {
+    int b = stack.pop(), a = stack.pop();
+    if (b == 0) throw new ArithmeticException("Division by zero in expression");
+    stack.push(a / b);
+    break;
+}
+```
 
 ### 739. Daily Temperatures
 Monotonic decreasing stack of **indices**. When a warmer day arrives, it is the answer for every colder day still on the stack.
