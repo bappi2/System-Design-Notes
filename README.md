@@ -52,6 +52,24 @@ so they're fast to skim before an interview.
 
 **Java Interview Q&A — Javatechie:** [Java-Stream-API-Javatechie](spring-boot/Java-Stream-API-Javatechie.md) — Stream API coding questions; Weekend Q&A Part 2: why `Comparable` isn't a functional interface
 
+### LeetCode Review
+
+Pattern templates and solved problems, one file per pattern: [`Leetcode-Review/`](Leetcode-Review/)
+
+| # | Pattern | Notes |
+|---|---------|-------|
+| 01 | Array & HashMap | [01 - Array-HashMap-Template](Leetcode-Review/01%20-%20Array-HashMap-Template.md) |
+| 02 | Two Pointers | [02 - Two-Pointers-Template](Leetcode-Review/02%20-%20Two-Pointers-Template.md) |
+| 03 | Sliding Window | [03 - Sliding-WIndow-Template](Leetcode-Review/03%20-%20Sliding-WIndow-Template.md) |
+| 04 | Stack | [04 - Stack-Template](Leetcode-Review/04%20-%20Stack-Template.md) |
+| 05 | Binary Search | [05 - BinarySearch-Template](Leetcode-Review/05%20-%20BinarySearch-Template.md) |
+| 06 | Linked List | [06 - LinkList-Template](Leetcode-Review/06%20-%20LinkList-Template.md) |
+| 07 | Tree | [07 - Tree-Template](Leetcode-Review/07%20-%20Tree-Template.md) |
+| 08 | Heap / Priority Queue | [08 - Heap-PriorityQueue-Template](Leetcode-Review/08%20-%20Heap-PriorityQueue-Template.md) |
+| 11 | Graph | [11 - Graph-Template](Leetcode-Review/11%20-%20Graph-Template.md) |
+| 13 | Greedy | [13 - Greedy-Template](Leetcode-Review/13%20-%20Greedy-Template.md) |
+| 14 | Intervals | [14 - Intervals-Template](Leetcode-Review/14%20-%20Intervals-Template.md) |
+| — | General code templates | [Code-Template](Leetcode-Review/Code-Template.md) |
 
 ## Note layout
 
