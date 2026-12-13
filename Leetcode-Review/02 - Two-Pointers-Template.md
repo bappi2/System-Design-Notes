@@ -1,5 +1,32 @@
+# Two Pointers
+
+## Pattern summary
+
+**Signals:** sorted array, "pair/triplet that sums to", palindrome, "in place", remove duplicates, compare from both ends.
+
+| Variant | Moves | Example |
+|---|---|---|
+| Opposite ends | `left++` or `right--` depending on the comparison | 125, 167, 11 |
+| Fix one + two pointers | outer loop over `i`, two-pointer on the rest; skip duplicates | 15 3Sum |
+| Same direction (read/write) | `slow` writes, `fast` reads | 26, 283 |
+| Two inputs | one pointer per input, then drain the leftovers | 88, 1768 |
+
+```java
+int left = 0, right = nums.length - 1;
+while (left < right) {
+    int sum = nums[left] + nums[right];
+    if (sum == target) return new int[]{left, right};
+    else if (sum < target) left++;
+    else right--;
+}
+```
+
+**Pitfalls:** needs sorted input for the sum variants (sort first: O(n log n)); skip duplicates in 3Sum on both `i` and the inner pointers; `left < right` vs `left <= right`.
+
+---
+
 ### 125. Valid Palindrome
-```agsl
+```java
     public boolean isPalindrome(String s) {
         StringBuilder sb = new StringBuilder(); 
         for (char c : s.toCharArray()) {
@@ -12,7 +39,7 @@
 
 ```
 ### 167. Two Sum II - Input Array Is Sorted
-```agsl
+```java
     public int[] twoSum(int[] numbers, int target) {
         for (int i =0; i < numbers.length -1; i++) {
             int other = target - numbers[i]; 
@@ -36,7 +63,7 @@
     }
 ```
 ### 15. 3Sum
-```agsl
+```java
     public List<List<Integer>> threeSum(int[] nums) {
         List<List<Integer>> result = new ArrayList<>();  
         Arrays.sort(nums); 
@@ -73,7 +100,7 @@
     }
 ```
 ### 11. Container With Most Water
-```agsl
+```java
     public int maxArea(int[] height) {
         int max = 0; 
         /*for (int i =0; i < height.length; i++) {
