@@ -329,23 +329,27 @@ public ListNode fn(ListNode head) {
 }
 ```
 
-## Monotonic Increasing Stack (same for Monotonic Queue)
+## Monotonic Stack (increasing / decreasing) and Monotonic Queue
 ```java
-public int fn(int[] arr) {
-    Stack<Integer> stack = new Stack<>();
-    
-    for(int i = 0; i < arr.length; i++){
-    
-        while( !stack.isEmpty() && arr[i] < arr[stack.peek()]){
-        // x can be anything, could also be an array. result[x] = arr[i]
-        // many times you push the index i rather than nums[i]
-        // mono dec stack means what I have in hand must be less than top elem for me to add to stack, until that happens, keep popping.
-        // mono incr stack means what I have in hand must be greater than top elem for me to add to stack, until that happens, keep popping.
-            int x = stack.pop(); 
+// Monotonic stack: store INDICES, compare arr[i] with arr[stack.peek()]
+//   Increasing stack: pop while arr[i] <  arr[top] → arr[i] is the NEXT SMALLER of each popped index
+//   Decreasing stack: pop while arr[i] >  arr[top] → arr[i] is the NEXT GREATER of each popped index (739)
+//   (mono dec: what I have in hand must be less than the top to push; mono incr: greater than the top. Until then, keep popping.)
+//   Use <= or >= instead to also pop equal values (matters with duplicates)
+// Monotonic deque (sliding window max/min): same pop-from-back rule,
+//   plus poll from the FRONT when the index leaves the window (239)
+public int[] nextSmaller(int[] arr) {
+    int[] result = new int[arr.length];
+    Arrays.fill(result, -1);                       // -1 = no smaller element to the right
+    Deque<Integer> stack = new ArrayDeque<>();     // indices, increasing values bottom → top
+    for (int i = 0; i < arr.length; i++) {
+        while (!stack.isEmpty() && arr[i] < arr[stack.peek()]) {
+            int x = stack.pop();
+            result[x] = arr[i];                    // or i - x for a distance
         }
-        
-        stack.push(i) OR stack.push(arr[i])
+        stack.push(i);
     }
+    return result;
 }
 ```
 ## Binary tree: DFS (recursive)
