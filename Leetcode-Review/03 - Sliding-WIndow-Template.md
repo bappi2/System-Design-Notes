@@ -129,3 +129,36 @@ class Solution {
     }
 }
 ```
+
+### 904. Fruit Into Baskets
+Longest subarray with **at most 2 distinct values** (same as "longest substring with at most K distinct characters", k = 2).
+Count each value in the window; when there are more than k distinct values, drop from the left and remove a value once its count hits 0.
+
+**`if` instead of `while`:** this window never shrinks, it only slides. When it becomes invalid, it moves right by one and keeps its size, so `max` is never raised by an invalid window. The answer is still correct; a `while` version is also correct and easier to explain in an interview.
+
+O(n) time, O(k) space.
+```java
+class Solution {
+    public int totalFruit(int[] fruits) {
+        int max = 0; 
+        int k = 2; 
+        Map<Integer, Integer> freq = new HashMap<>(); 
+        int left = 0; 
+        for (int right = 0; right < fruits.length; right++) {
+            freq.put(fruits[right], freq.getOrDefault(fruits[right], 0) + 1);
+            if (freq.size() > k) {
+                // shrink window
+                int leftF = fruits[left]; 
+                freq.put(leftF, freq.get(leftF) -1);
+                if (freq.get(leftF) == 0){
+                    freq.remove(leftF);
+                }
+                left++;
+            }
+            // window is valid, or the same size as the best valid one so far
+            max = Math.max(max, right - left + 1);
+        }
+        return max;
+    }
+}
+```
