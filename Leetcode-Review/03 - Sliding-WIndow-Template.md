@@ -48,3 +48,51 @@ for (int right = 0; right < s.length(); right++) {
         return max; 
     }
 ```
+
+### 76. Minimum Window Substring (Hard)
+Count what `t` needs (`tMap`) and track how many characters are still `required`.
+- **Expand:** add `s[right]`. If that character is still needed (`window count <= t count`), `required--`.
+- **Shrink while valid** (`required == 0`): record the window, remove `s[left]`; if that drops it below what `t` needs, `required++`. Then `left++`.
+- Extra copies of a character don't change `required`, which is why the `<=` and `<` checks matter.
+
+O(|s| + |t|) time. Return `""` if no window was ever valid.
+```java
+class Solution {
+    public String minWindow(String s, String t) {
+        int minWindow = Integer.MAX_VALUE; 
+        int minStart = 0; 
+        Map<Character, Integer> tMap = new HashMap<>(); 
+        for (int i = 0; i < t.length(); i++) {
+            tMap.put(t.charAt(i), tMap.getOrDefault(t.charAt(i), 0) + 1);
+        } 
+        int required = t.length(); 
+        int left = 0; 
+        Map<Character, Integer> windowMap = new HashMap<>(); 
+        for (int right = 0; right < s.length(); right++) {
+            char current = s.charAt(right); 
+            windowMap.put(current, windowMap.getOrDefault(current, 0) + 1);
+
+            if (tMap.containsKey(current) && windowMap.get(current) <= tMap.get(current)) {
+                required--;
+            }
+            while (required == 0) {
+                // update result 
+                if (minWindow > right - left + 1) {
+                    minWindow = right - left + 1; 
+                    minStart = left; 
+                }
+                // shrink window
+                char leftChar = s.charAt(left); 
+                windowMap.put(leftChar, windowMap.get(leftChar) - 1); 
+                if (tMap.containsKey(leftChar) && windowMap.get(leftChar) < tMap.get(leftChar)) {
+                    required++; 
+                }
+                left++; 
+
+            }
+
+        }
+        return minWindow == Integer.MAX_VALUE ? "" : s.substring(minStart, minStart + minWindow);
+    }
+}
+```
