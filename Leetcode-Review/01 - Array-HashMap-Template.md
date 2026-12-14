@@ -30,6 +30,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
 
 ### 217. Contains Duplicate
 ```java
+    // 1) Brute force: O(n²) time, O(1) space
     public boolean containsDuplicate(int[] nums) {
         for (int i =0; i < nums.length - 1; i++) {
             for (int j = i + 1; j < nums.length; j++) {
@@ -40,7 +41,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         }
         return false; 
     }
-    // Note: sorting modifies the input array. Ask the interviewer if that's allowed.
+    // 2) Sort: O(n log n) time, modifies the input (ask if that is allowed)
     public boolean containsDuplicate(int[] nums) {
         Arrays.sort(nums); 
         for (int i = 1; i < nums.length; i++) {
@@ -49,6 +50,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         }
         return false; 
     }
+    // 3) HashSet: O(n) time, O(n) space  ← best
     public boolean containsDuplicate(int[] nums) {
         Set<Integer> seen = new HashSet<>(); 
         for (int num : nums) {
@@ -57,6 +59,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         }
         return false; 
     }
+    // 4) Stream: one line, O(n) time
     public boolean containsDuplicate(int[] nums) {
         return Arrays.stream(nums).distinct().count() != nums.length;
     }
@@ -64,6 +67,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
 
 ### 242. Valid Anagram
 ```java
+    // 1) Sort both: O(n log n) time
     public boolean isAnagram(String s, String t) {
         if (s.length() != t.length()) {
             return false;
@@ -75,6 +79,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         Arrays.sort(tArray); 
         return Arrays.equals(sArray, tArray);
     }
+    // 2) int[26] counts: O(n) time, O(1) space  ← best (lowercase letters only)
     public boolean isAnagram(String s, String t) {
         if (s.length() != t.length()) 
             return false;
@@ -89,6 +94,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         }
         return true;
     }
+    // 3) HashMap counts: O(n) time, works for any characters (Unicode follow-up)
     public boolean isAnagram(String s, String t) {
         if (s.length() != t.length()) {
             return false;
@@ -110,8 +116,9 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
     }
     
 ```
-### 1. Two Sums
+### 1. Two Sum
 ```java
+    // 1) Brute force: O(n²) time, O(1) space
     public int[] twoSum(int[] nums, int target) {
         for (int i = 0; i < nums.length; i++) {
             for (int j = i + 1; j < nums.length; j++) {
@@ -122,6 +129,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         }
         return new int[] { -1, -1};
     }
+    // 2) HashMap of value → index: O(n) time, O(n) space  ← best
     public int[] twoSum(int[] nums, int target) {
         Map<Integer, Integer> seen = new HashMap<>(); 
         for (int i = 0; i < nums.length; i++) {
@@ -162,6 +170,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
 ```
 ### 347. Top K Frequent Elements
 ```java
+    // 1) Count + min-heap of size k: O(n log k) time
     public int[] topKFrequent(int[] nums, int k) {
         Map<Integer, Integer> freq = new HashMap<>(); 
         for (int i =0; i < nums.length; i++) {
@@ -181,7 +190,7 @@ for (String s : strs) groups.computeIfAbsent(keyOf(s), k -> new ArrayList<>()).a
         return result;
     }
 
-    // O(n) follow-up: bucket sort by frequency (index = how many times it appears)
+    // 2) Count + bucket sort by frequency: O(n) time  ← best (follow-up)
     public int[] topKFrequentBucket(int[] nums, int k) {
         Map<Integer, Integer> freq = new HashMap<>();
         for (int x : nums) freq.merge(x, 1, Integer::sum);
@@ -272,6 +281,7 @@ public int[] productExceptSelf(int[] nums) {
 ```
 ### 128. Longest Consecutive Sequence
 ```java
+    // 1) Sort: O(n log n) time
     public int longestConsecutive(int[] nums) {
         if (nums == null || nums.length == 0) {
             return 0;
@@ -294,7 +304,7 @@ public int[] productExceptSelf(int[] nums) {
         return max; 
     }
 
-    // O(n), which the problem asks for: only start counting at the beginning of a run
+    // 2) HashSet, count only from the start of each run: O(n) time  ← best (what the problem asks for)
     public int longestConsecutiveSet(int[] nums) {
         Set<Integer> set = new HashSet<>();
         for (int n : nums) set.add(n);
@@ -307,84 +317,6 @@ public int[] productExceptSelf(int[] nums) {
             }
         }
         return max;
-    }
-```
-### 6. Zigzag Conversion
-```java
-    public String convert(String s, int numRows) {
-        if (numRows == 1 || numRows >= s.length()) {
-            return s;
-        }
-        List<StringBuilder> rows = new ArrayList<>(); 
-        for (int i = 0; i < numRows; i++) {
-            rows.add(new StringBuilder()); 
-        }
-        int currRow = 0; 
-        int step = 1; 
-
-        for (char c : s.toCharArray()) {
-            rows.get(currRow).append(c); 
-            currRow += step; 
-            if (currRow == 0 || currRow == numRows -1) {
-                step = -step;
-            }
-        }
-        StringBuilder result = new StringBuilder(); 
-        for (int i = 0; i < numRows; i++) {
-            result.append(rows.get(i));
-        }
-        return result.toString(); 
-    }
-```
-### 281. Zigzag Iterator
-Input: v1 = [1,2], v2 = [3,4,5,6]
-Output: [1,3,2,4,5,6]
-```java
-public class ZigzagIterator {
-    Queue<Integer> queue; 
-
-    public ZigzagIterator(List<Integer> v1, List<Integer> v2) {
-        queue = new LinkedList<>(); 
-        int m = v1.size(); 
-        int n = v2.size(); 
-        while (m != 0 && n != 0) {
-            queue.add(v1.get(v1.size() -m)); 
-            m--; 
-            queue.add(v2.get(v2.size() -n)); 
-            n--; 
-        }
-        while (m > 0) {
-            queue.add(v1.get(v1.size() -m)); 
-            m--; 
-        }
-        while (n > 0) {
-            queue.add(v2.get(v2.size() -n)); 
-            n--; 
-        }
-    }
-
-    public int next() {
-        return queue.poll();
-    }
-
-    public boolean hasNext() {
-        return !queue.isEmpty();
-    }
-}
-```
-### 1768. Merge Strings Alternately
-```java
-   public String mergeAlternately(String word1, String word2) {
-        StringBuilder sb = new StringBuilder(); 
-        int len1 = 0; 
-        int len2 = 0; 
-        while (len1 < word1.length() || len2 < word2.length()) {
-            if (len1 < word1.length()) sb.append(word1.charAt(len1++));
-            if (len2 < word2.length()) sb.append(word2.charAt(len2++));
-
-        }
-        return sb.toString();
-        
     }
 ```
 ### 3. Longest Substring Without Repeating Characters
@@ -405,39 +337,6 @@ public class ZigzagIterator {
             max = Math.max(max, right - left + 1);
         }
         return max; 
-    }
-```
-### 8. String to Integer (atoi)
-```java
-    public int myAtoi(String s) {
-        if (s == null) 
-            return 0; 
-        int left = 0; 
-        int right = s.length();
-        int sign = 1; 
-        long ans = 0; 
-
-        while (left < right && s.charAt(left) == ' ') {
-            left++; 
-        }
-        if (left < right && s.charAt(left) == '+') {
-            sign = 1; 
-            left++;
-        }
-        else if (left < right && s.charAt(left) == '-'){
-            sign = -1; 
-            left++;
-        }
-        while (left < right && Character.isDigit(s.charAt(left))) {
-            int digit = s.charAt(left) - '0'; 
-            ans = ans * 10 + digit;
-            left++; 
-            if (ans > Integer.MAX_VALUE) {
-                return sign == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;
-            }
-        }
-        return sign * (int) ans;
-
     }
 ```
 ### 36. Valid Sudoku
@@ -466,6 +365,7 @@ public class ZigzagIterator {
 
 ### 387. First Unique Character in a String
 ```java
+    // 1) HashMap counts: O(n) time, any characters
     public int firstUniqChar(String s) {
         Map<Character, Integer> seen = new HashMap<>();
         for (char c : s.toCharArray()) {
@@ -477,7 +377,7 @@ public class ZigzagIterator {
         }
         return -1;
     }
-    // Lowercase letters only: int[26] avoids boxing and hashing
+    // 2) int[26] counts: O(n) time, no boxing  ← best (lowercase letters only)
     public int firstUniqChar(String s) {
         int[] count = new int[26];
         for (char c : s.toCharArray()) count[c - 'a']++;
@@ -522,5 +422,123 @@ Prefix sum + HashMap: if `sum - k` was seen as an earlier prefix, the subarray b
             prefixCount.merge(sum, 1, Integer::sum);
         }
         return result;
+    }
+```
+
+## String manipulation
+Simulation problems that do not need a HashMap, kept here for review.
+
+### 6. Zigzag Conversion
+```java
+    public String convert(String s, int numRows) {
+        if (numRows == 1 || numRows >= s.length()) {
+            return s;
+        }
+        List<StringBuilder> rows = new ArrayList<>(); 
+        for (int i = 0; i < numRows; i++) {
+            rows.add(new StringBuilder()); 
+        }
+        int currRow = 0; 
+        int step = 1; 
+
+        for (char c : s.toCharArray()) {
+            rows.get(currRow).append(c); 
+            currRow += step; 
+            if (currRow == 0 || currRow == numRows -1) {
+                step = -step;
+            }
+        }
+        StringBuilder result = new StringBuilder(); 
+        for (int i = 0; i < numRows; i++) {
+            result.append(rows.get(i));
+        }
+        return result.toString(); 
+    }
+```
+
+### 281. Zigzag Iterator
+Input: v1 = [1,2], v2 = [3,4,5,6]
+Output: [1,3,2,4,5,6]
+```java
+public class ZigzagIterator {
+    Queue<Integer> queue; 
+
+    public ZigzagIterator(List<Integer> v1, List<Integer> v2) {
+        queue = new LinkedList<>(); 
+        int m = v1.size(); 
+        int n = v2.size(); 
+        while (m != 0 && n != 0) {
+            queue.add(v1.get(v1.size() -m)); 
+            m--; 
+            queue.add(v2.get(v2.size() -n)); 
+            n--; 
+        }
+        while (m > 0) {
+            queue.add(v1.get(v1.size() -m)); 
+            m--; 
+        }
+        while (n > 0) {
+            queue.add(v2.get(v2.size() -n)); 
+            n--; 
+        }
+    }
+
+    public int next() {
+        return queue.poll();
+    }
+
+    public boolean hasNext() {
+        return !queue.isEmpty();
+    }
+}
+```
+
+### 1768. Merge Strings Alternately
+```java
+   public String mergeAlternately(String word1, String word2) {
+        StringBuilder sb = new StringBuilder(); 
+        int len1 = 0; 
+        int len2 = 0; 
+        while (len1 < word1.length() || len2 < word2.length()) {
+            if (len1 < word1.length()) sb.append(word1.charAt(len1++));
+            if (len2 < word2.length()) sb.append(word2.charAt(len2++));
+
+        }
+        return sb.toString();
+        
+    }
+```
+
+### 8. String to Integer (atoi)
+```java
+    public int myAtoi(String s) {
+        if (s == null) 
+            return 0; 
+        int left = 0; 
+        int right = s.length();
+        int sign = 1; 
+        long ans = 0; 
+
+        while (left < right && s.charAt(left) == ' ') {
+            left++; 
+        }
+        if (left < right && s.charAt(left) == '+') {
+            sign = 1; 
+            left++;
+        }
+        else if (left < right && s.charAt(left) == '-'){
+            sign = -1; 
+            left++;
+        }
+        while (left < right && Character.isDigit(s.charAt(left))) {
+            int digit = s.charAt(left) - '0'; 
+            ans = ans * 10 + digit;
+            left++; 
+            if (ans > Integer.MAX_VALUE) {
+                return sign == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;
+            }
+        }
+        return sign * (int) ans;
+
     }
 ```
