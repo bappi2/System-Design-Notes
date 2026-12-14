@@ -96,3 +96,36 @@ class Solution {
     }
 }
 ```
+
+### 424. Longest Repeating Character Replacement
+A window is valid if the characters that are **not** the most frequent one can all be replaced:
+`windowLength - maxFreq <= k`. Expand `right`; while the window is invalid, shrink from `left`.
+- `maxFreq` is never decreased when shrinking. That's fine: a stale (too high) `maxFreq` can only keep the window the same size, never report a longer answer than really exists, because `max` only grows when a truly higher `maxFreq` appears.
+- With uppercase letters only, `int[26]` works in place of the HashMap.
+
+O(n) time, O(26) space.
+```java
+class Solution {
+    public int characterReplacement(String s, int k) {
+        int max = 0; 
+        Map<Character, Integer> freq = new HashMap<>();
+        int maxFreq = 0; 
+        int left = 0; 
+        for (int right = 0; right < s.length(); right++) {
+            freq.put(s.charAt(right), freq.getOrDefault(s.charAt(right), 0) + 1);
+            maxFreq = Math.max(maxFreq, freq.get(s.charAt(right)));
+            // valid window: right - left + 1 - maxFreq <= k 
+
+            while (!(right - left + 1 - maxFreq <= k)) {
+                // not valid window .. shrink from left 
+                char leftC = s.charAt(left); 
+                freq.put(leftC, freq.get(leftC) - 1);
+                left++;
+            }
+
+            max = Math.max(max, right - left + 1);
+        }
+        return max; 
+    }
+}
+```
