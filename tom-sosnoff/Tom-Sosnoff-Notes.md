@@ -95,3 +95,47 @@ Running notes from Tom Sosnoff videos. New clips get added below.
 | Short calls | Puts |
 | Short stock | Puts |
 | Long stock | Calls |
+
+---
+
+## 05 — Conviction vs. Position Sizing: The 4 Mainstream Rules
+
+**Source:** Tom Sosnoff (tastylive), video answering a viewer's question: should I ever size up based on deep research?
+
+> **Core message:** Genius fails when you trade too big. No single conviction should ever be big enough to destroy your portfolio. Trade small, trade often, size by volatility, and keep any conviction bump to 2–3x, never 10x.
+
+- Nobody knows anything and markets are mostly random, so stay close to the mechanics.
+- Tom's mix: fixed fractional + IV-rank adjusted + proof of concept.
+
+### 1. The four mainstream sizing rules
+
+| Rule | How it works | Pros | Cons | Tom's view |
+|---|---|---|---|---|
+| **Fixed fractional** | Risk the same % of the account every trade | Simple; cuts risk in drawdowns; blowing up unlikely | Ignores edge strength; treats quiet and wild stocks the same; "right %" is a judgment call | **Preferred.** Foundation of trade small, trade often |
+| **Kelly criterion** | Size to maximize compounding from win probability and payoff | Optimal growth if inputs are correct | Inputs are never correct; traders overestimate edge; full-Kelly drawdowns of 50%+ | Only for inefficient markets; in efficient markets the edge is an illusion |
+| **Volatility adjusted** | Size moves inversely with volatility | Every position carries roughly the same risk | Looks backwards; gaps and vol spikes hit before it adjusts | **Comfortable with it.** Combine with trade small, trade often |
+| **Martingale** | Double the bet after every loss | Wins often; feels like it works | Needs infinite money; 10 losses = 1,023x the bet; 7 losses at 1% wipes you out | Inevitably blows you out |
+
+### 2. Tom's twist: smaller trades, more total buying power in high IV
+- Each trade stays small no matter how good the premium looks.
+- But total buying power goes **up** when IV is high, because expensive premium is exactly when you want to get paid.
+
+### 3. tastylive mechanics (buying power as % of net liq, average-size account)
+
+| Item | Range |
+|---|---|
+| Defined risk per trade | 0.5%–1.5% |
+| Undefined risk per trade | 3%–7% |
+| Daily total theta (premium sellers) | 0.1%–0.3% of net liq |
+| Total BP usage, low IVR | 30%–50% |
+| Total BP usage, high IVR | 40%–65% |
+| Proof of concept | At least 3 months of returns at every new size tranche |
+
+### 4. Sizing up on conviction: 2–3x is fine, 10x is a non-starter
+- One-off 2–3x bumps are OK; everyone does it from time to time.
+- 5x, 10x, or a quarter or half of the account: you can't survive that. The trading floor is littered with traders who tried.
+
+### 5. Casinos prove the point
+- Trading edge is tiny: pennies on $100,000 of notional. That's why you stay close to the mechanics.
+- Casinos have a big edge (about 2.5%–6%) and still enforce table limits so you bet small and often.
+- In trading, the law of large numbers works for you: there's no edge to the counterparty if you trade small and trade often.

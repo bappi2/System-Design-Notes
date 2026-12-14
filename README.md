@@ -25,6 +25,7 @@ so they're fast to skim before an interview.
 | 02 | There Is No Black Swan Hedge (Except Staying Small) | Tom Sosnoff viewer Q&A clip | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#02--there-is-no-black-swan-hedge-except-staying-small) |
 | 03 | Stop Waiting on Losing Trades. Do This Instead. | Tom Sosnoff video | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#03--stop-waiting-on-losing-trades-do-this-instead) |
 | 04 | Always Finance Your Trades. It Costs You Nothing | Tom Sosnoff video | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#04--always-finance-your-trades-it-costs-you-nothing) |
+| 05 | Conviction vs. Position Sizing: The 4 Mainstream Rules | Tom Sosnoff video | [Tom Sosnoff Notes](tom-sosnoff/Tom-Sosnoff-Notes.md#05--conviction-vs-position-sizing-the-4-mainstream-rules) |
 
 ### Nassim Taleb
 
