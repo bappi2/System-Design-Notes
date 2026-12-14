@@ -267,3 +267,54 @@ class Solution {
     }
 }
 ```
+
+### 227. Basic Calculator II
+Keep the **previous** operator in `sign`. When a number ends, apply that operator:
+`+` pushes `num`, `-` pushes `-num`, `*` and `/` combine with the top of the stack right away (higher precedence).
+At the end, everything on the stack is added up. O(n) time and space.
+- The `i == n - 1` check makes sure the last number is applied.
+- Spaces are skipped, except at the last index, so a trailing number is still processed.
+- Integer division truncates toward zero, which is what the problem expects.
+```java
+class Solution {
+    public int calculate(String s) {
+        Deque<Integer> stack = new ArrayDeque<>(); 
+        int num = 0; 
+        char sign = '+'; 
+
+        char[] sArray = s.toCharArray(); 
+        int n = sArray.length; 
+        for (int i = 0; i < n; i++) {
+            char c = sArray[i]; 
+            if (i != n -1 && c == ' ') {
+                continue; 
+            }
+            if (Character.isDigit(c)) {
+                num = num * 10 + c - '0'; 
+            }
+            if (!Character.isDigit(c) || i == n -1) {
+                
+                if (sign == '+') {
+                    stack.push(num);
+                }
+                if (sign == '-') {
+                    stack.push(-num);
+                }
+                if (sign == '*') {
+                    stack.push(stack.pop() * num);
+                }
+                if (sign == '/') {
+                    stack.push(stack.pop() / num);
+                }
+                sign = c; 
+                num = 0; 
+            }
+        }
+        int result = 0; 
+        for (int val : stack) {
+            result += val; 
+        }
+        return result; 
+    }
+}
+```
