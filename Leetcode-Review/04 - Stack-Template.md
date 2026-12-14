@@ -231,3 +231,39 @@ O(n): each index is pushed and popped once.
         return answer;   // days with no warmer day stay 0
     }
 ```
+
+### 71. Simplify Path
+Split on `/`. `..` pops a folder (if any), `.` and empty strings (from `//`) are skipped, anything else is pushed.
+`push` adds to the front of the deque, so `pollLast()` reads the folders back oldest-first to build the path.
+O(n) time and space.
+```java
+class Solution {
+    public String simplifyPath(String path) {
+        Deque<String> stack = new LinkedList<>(); 
+
+        for (String str : path.split("/")) {
+            if ( str.equals("..")) {
+                if (!stack.isEmpty()) {
+                    stack.pop();
+                }
+            }
+            else if (str.equals(".") || str.equals("")) {
+                continue;
+            }
+            else {
+                stack.push(str);
+            }
+        }
+
+        StringBuilder sb = new StringBuilder(); 
+        if (stack.isEmpty()) {
+            sb.append("/");
+        }
+        while (!stack.isEmpty()) {
+            sb.append("/")
+            .append(stack.pollLast());
+        }
+        return sb.toString();
+    }
+}
+```
