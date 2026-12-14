@@ -162,3 +162,39 @@ class Solution {
     }
 }
 ```
+
+### 239. Sliding Window Maximum (Hard)
+Monotonic **decreasing deque of indices**: the front is always the index of the window's maximum.
+For each `i`:
+1. **Front:** drop the front index if it has left the window (`< i - k + 1`). An `if` is enough, since only one index leaves per step.
+2. **Back:** pop smaller values from the back. They can never be a maximum while `nums[i]` is in the window.
+3. Add `i` at the back.
+4. Once the first full window is reached (`i >= k - 1`), the answer is `nums[deque.peekFirst()]`.
+
+O(n) time: each index enters and leaves the deque once. O(k) space.
+```java
+class Solution {
+    public int[] maxSlidingWindow(int[] nums, int k) {
+        int [] result = new int[nums.length - k + 1]; 
+        // for index monotonically decreasing 
+        Deque<Integer> deque = new LinkedList<>(); 
+        for (int i = 0; i < nums.length; i++) {
+            // check index in the window 
+            if (!deque.isEmpty() && deque.peekFirst() < i - k + 1) {
+                deque.pollFirst();
+            }
+            // check monotonically decreasing 
+            while (!deque.isEmpty() && nums[deque.peekLast()] < nums[i]) {
+                deque.pollLast();
+            }
+            // add index at the end  
+            deque.offerLast(i); 
+            // add to result if window 
+            if (i - k + 1 >= 0) {
+                result[i - k + 1] = nums[deque.peekFirst()];
+            }
+        } 
+        return result;
+    }
+}
+```
