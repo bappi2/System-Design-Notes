@@ -146,6 +146,18 @@ class MyStackTwoQueues {
 }
 ```
 
+Trace (two-queue version): push 1, push 2, push 3, pop, top. Queues are shown front → back.
+
+| Call | Step 1: `q2.offer(x)` | Step 2: pour q1 into q2 | Step 3: swap | Returns |
+|---|---|---|---|---|
+| push(1) | q2 = [1] | q1 is empty, nothing to pour | q1 = [1], q2 = [] | — |
+| push(2) | q2 = [2] | q2 = [2, 1] | q1 = [2, 1], q2 = [] | — |
+| push(3) | q2 = [3] | q2 = [3, 2, 1] | q1 = [3, 2, 1], q2 = [] | — |
+| pop() | `q1.poll()` | | q1 = [2, 1] | **3** |
+| top() | `q1.peek()` | | q1 = [2, 1] | **2** |
+
+The newest element always ends up at the **front** of q1, so `poll()` and `peek()` behave like a stack's `pop()` and `peek()`. q2 is always empty between calls.
+
 ### 232. Implement Queue using Stacks
 Push onto `in`. Pop from `out`; only when `out` is empty, pour all of `in` into it (this reverses the order).
 Amortized O(1): each element moves from `in` to `out` once.
