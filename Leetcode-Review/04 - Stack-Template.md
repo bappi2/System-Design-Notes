@@ -43,6 +43,19 @@ Trace: `n=2, ["0:start:0","1:start:2","1:end:5","0:end:6"]` → `[3, 4]`
 | 1:end:5 | fn 1 ran units 2–5 (inclusive) | result[1] += 5 − 2 + 1 = **4** | 6 |
 | 0:end:6 | fn 0 ran unit 6 | result[0] += 6 − 6 + 1 = **1** → 3 | 7 |
 
+Trace 2 (recursive calls of the same function): `n=1, ["0:start:0","0:start:2","0:end:5","0:start:6","0:end:6","0:end:7"]` → `[8]`
+
+| Log | Action | Credit | prev after |
+|---|---|---|---|
+| 0:start:0 | stack empty, push 0 (outer call) | — | 0 |
+| 0:start:2 | outer call ran units 0–1, push 0 (inner call) | result[0] += 2 − 0 = **2** | 2 |
+| 0:end:5 | inner call ran units 2–5 (inclusive), pop | result[0] += 5 − 2 + 1 = **4** → 6 | 6 |
+| 0:start:6 | outer call ran no units (6 − 6 = 0), push 0 (second inner call) | result[0] += 6 − 6 = **0** → 6 | 6 |
+| 0:end:6 | second inner call ran unit 6, pop | result[0] += 6 − 6 + 1 = **1** → 7 | 7 |
+| 0:end:7 | outer call ran unit 7, pop | result[0] += 7 − 7 + 1 = **1** → 8 | 8 |
+
+Every unit 0–7 is credited exactly once, so the total is 8. A function that calls itself still works, because the stack holds one entry per active call, not one per function id.
+
 ```java
     public int[] exclusiveTime(int n, List<String> logs) {
         int[] result = new int[n]; 
