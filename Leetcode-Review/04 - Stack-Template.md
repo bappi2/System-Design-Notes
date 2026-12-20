@@ -201,6 +201,18 @@ class MinStack {
 }
 ```
 
+Trace: push(-2), push(0), push(-3), getMin, pop, top, getMin. Stack shown **top → bottom** as `{value, minSoFar}`.
+
+| Call | Stack after | Returns |
+|---|---|---|
+| push(-2) | {-2, -2} | — |
+| push(0) | {0, **-2**}, {-2, -2} | — (min stays -2) |
+| push(-3) | {-3, **-3**}, {0, -2}, {-2, -2} | — (new min -3) |
+| getMin() | unchanged | **-3** |
+| pop() | {0, -2}, {-2, -2} | — |
+| top() | unchanged | **0** |
+| getMin() | unchanged | **-2** (old min comes back for free) |
+
 ### 150. Evaluate Reverse Polish Notation
 Push numbers. On an operator, pop two: the **first pop is the right operand**.
 ```java
@@ -238,6 +250,19 @@ case "/": {
 }
 ```
 
+Trace: `["4","13","5","/","+"]` → `6`. Stack shown bottom → top.
+
+| Token | Action | Stack after |
+|---|---|---|
+| "4" | push 4 | [4] |
+| "13" | push 13 | [4, 13] |
+| "5" | push 5 | [4, 13, 5] |
+| "/" | b = pop() = **5**, a = pop() = **13**, push 13 / 5 = 2 | [4, 2] |
+| "+" | b = 2, a = 4, push 4 + 2 = 6 | [6] |
+| end | return pop() | **6** |
+
+The first pop is the **right** operand: 13 / 5, not 5 / 13.
+
 ### 739. Daily Temperatures
 Monotonic decreasing stack of **indices**. When a warmer day arrives, it is the answer for every colder day still on the stack.
 O(n): each index is pushed and popped once.
@@ -256,6 +281,21 @@ O(n): each index is pushed and popped once.
         return answer;   // days with no warmer day stay 0
     }
 ```
+
+Trace: `[73,74,75,71,69,72,76,73]` → `[1,1,4,2,1,1,0,0]`. Stack holds indices, shown bottom → top as `index(temp)`.
+
+| i | temp | Popped (answer[j] = i − j) | Stack after |
+|---|---|---|---|
+| 0 | 73 | — | 0(73) |
+| 1 | 74 | 0(73) → 1 | 1(74) |
+| 2 | 75 | 1(74) → 1 | 2(75) |
+| 3 | 71 | — (71 < 75) | 2(75), 3(71) |
+| 4 | 69 | — (69 < 71) | 2(75), 3(71), 4(69) |
+| 5 | 72 | 4(69) → 1, 3(71) → 2 | 2(75), 5(72) |
+| 6 | 76 | 5(72) → 1, 2(75) → 4 | 6(76) |
+| 7 | 73 | — | 6(76), 7(73) |
+
+Indices 6 and 7 are never popped, so their answer stays 0. The stack is always decreasing from bottom to top.
 
 ### 71. Simplify Path
 Split on `/`. `..` pops a folder (if any), `.` and empty strings (from `//`) are skipped, anything else is pushed.
@@ -292,6 +332,19 @@ class Solution {
     }
 }
 ```
+
+Trace: `"/a/./b/../../c/"` → `"/c"`. Java's `split("/")` gives `["", "a", ".", "b", "..", "..", "c"]` (trailing empty strings are dropped). Stack shown oldest → newest.
+
+| Part | Action | Stack after |
+|---|---|---|
+| "" | skip (leading `/`) | [] |
+| "a" | push | [a] |
+| "." | skip (current folder) | [a] |
+| "b" | push | [a, b] |
+| ".." | pop b | [a] |
+| ".." | pop a | [] |
+| "c" | push | [c] |
+| build | `pollLast()` oldest first: "/" + "c" | **"/c"** |
 
 ### 227. Basic Calculator II
 Keep the **previous** operator in `sign`. When a number ends, apply that operator:
@@ -343,3 +396,16 @@ class Solution {
     }
 }
 ```
+
+Trace: `"14-3/2"` → `13`. `sign` is the operator **before** the current number; it's applied when the number ends.
+
+| i | char | num when applied | sign applied | Stack after | sign becomes |
+|---|---|---|---|---|---|
+| 0–1 | '1','4' | (building 14) | — | [] | + |
+| 2 | '-' | 14 | + → push 14 | [14] | - |
+| 3 | '3' | (building 3) | — | [14] | - |
+| 4 | '/' | 3 | - → push -3 | [14, -3] | / |
+| 5 | '2' (last index) | 2 | / → pop -3, push -3 / 2 = **-1** | [14, -1] | — |
+| end | sum the stack | | | 14 + (-1) = **13** | |
+
+`-3 / 2` is `-1` in Java (truncates toward zero), which is what the problem expects.
